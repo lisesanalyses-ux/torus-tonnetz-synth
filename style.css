@@ -17,7 +17,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.85rem 1.5rem;
+  padding: 0.85rem 1.25rem;
   background: #111827;
   border-bottom: 1px solid #1e293b;
   flex-wrap: wrap;
@@ -73,32 +73,33 @@ body {
 .canvas-panel {
   position: relative;
   background: radial-gradient(circle at center, #131c31 0%, #090d16 100%);
-  min-height: 480px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0.6rem 0.75rem;
   overflow: hidden;
+  width: 100%;
 }
 
 .legend-bar {
-  position: absolute;
-  top: 0.75rem;
-  left: 1rem;
-  right: 1rem;
+  position: relative;
+  width: 100%;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
   pointer-events: none;
   z-index: 2;
+  margin-bottom: 0.35rem;
 }
 
 .legend-items {
   display: flex;
-  gap: 0.9rem;
-  font-size: 0.78rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: 0.8rem;
   color: #cbd5e1;
 }
 
@@ -113,6 +114,7 @@ body {
   height: 9px;
   border-radius: 50%;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .dot.active {
@@ -128,9 +130,9 @@ body {
 }
 
 .chord-status {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 500;
-  color: #94a3b8;
+  color: #cbd5e1;
   background: rgba(15, 23, 42, 0.75);
   padding: 0.25rem 0.6rem;
   border-radius: 6px;
@@ -139,20 +141,28 @@ body {
 
 #stage {
   width: 100%;
-  height: 100%;
+  height: 360px;
+  flex: 1;
+  min-height: 320px;
   display: block;
   cursor: pointer;
+  touch-action: none;
+}
+
+@media (min-width: 901px) {
+  #stage {
+    min-height: 500px;
+  }
 }
 
 .canvas-hint {
-  position: absolute;
-  bottom: 0.75rem;
-  left: 1rem;
-  right: 1rem;
-  text-align: center;
+  position: relative;
+  width: 100%;
+  text-align: left;
   font-size: 0.78rem;
   color: #94a3b8;
   pointer-events: none;
+  margin-top: 0.35rem;
 }
 
 .controls-panel {
@@ -163,6 +173,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .controls-panel {
+    border-left: none;
+    border-top: 1px solid #1e293b;
+  }
 }
 
 .card {
