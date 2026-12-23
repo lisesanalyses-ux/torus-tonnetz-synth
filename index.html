@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Harmonický Tonnetz & 3D Toroid — Sacred Music Pattern</title>
+  <title>Harmonický Tonnetz & 3D Toroid — Sacred Music & Aum</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <h1>Harmonický Tonnetz &amp; 3D Toroid</h1>
-      <span class="subtitle">Sacred Music Pattern · Zrcadlo D–As · Meditační syntezátor 432 Hz</span>
+      <span class="subtitle">Eulerův Tonnetz (1739) · Research Lab · Rezonance Óm (Aum) 432 Hz</span>
     </div>
     <div class="view-switch">
       <button id="btnView2D" class="btn active">2D Mřížka</button>
@@ -27,7 +27,7 @@
           <span><i class="dot active"></i>Aktivní tón</span>
           <span><i class="dot major"></i>Durový trojzvuk</span>
           <span><i class="dot minor"></i>Mollový trojzvuk</span>
-          <span><i class="dot axis"></i>Osa &amp; Dráha Toru</span>
+          <span><i class="dot axis"></i>Osa D–As &amp; Dráha Toru</span>
         </div>
         <div id="chordStatus" class="chord-status">Připraveno ke hře</div>
       </div>
@@ -62,7 +62,8 @@
         <div class="control-row">
           <label for="instrumentSelect">Zvukový rejstřík</label>
           <select id="instrumentSelect">
-            <option value="harp" selected>Harfa</option>
+            <option value="harmonic" selected>Harmonická rezonance (Tonnetz)</option>
+            <option value="harp">Harfa</option>
             <option value="bowl">Tibetská mísa</option>
             <option value="epiano">Elektrické piano</option>
           </select>
@@ -86,8 +87,8 @@
           </select>
         </div>
         <div class="control-row">
-          <label for="reverbSlider">Dozvuk (Reverb): <span id="reverbVal">55 %</span></label>
-          <input type="range" id="reverbSlider" min="0" max="100" value="55" />
+          <label for="reverbSlider">Dozvuk (Reverb): <span id="reverbVal">60 %</span></label>
+          <input type="range" id="reverbSlider" min="0" max="100" value="60" />
         </div>
         <div class="control-row checkbox-row">
           <label><input type="checkbox" id="arpToggle" /> Arpeggiator (rozklad tónů)</label>
@@ -95,7 +96,7 @@
       </div>
 
       <div class="card">
-        <h2>Sacred Pattern &amp; Relaxace 432 Hz</h2>
+        <h2>Sacred Pattern &amp; Rezonance Óm (Aum)</h2>
         <div class="control-row">
           <label for="melodySelect">Předdefinovaná harmonická dráha</label>
           <select id="melodySelect">
@@ -107,8 +108,8 @@
           </select>
         </div>
         <div class="control-row">
-          <label for="bpmSlider">Tempo: <span id="bpmVal">64 BPM</span></label>
-          <input type="range" id="bpmSlider" min="40" max="140" value="64" />
+          <label for="bpmSlider">Tempo: <span id="bpmVal">62 BPM</span></label>
+          <input type="range" id="bpmSlider" min="40" max="140" value="62" />
         </div>
         <div class="control-row">
           <button id="btnPlayMelody" class="btn primary" style="width:100%;">▶ Přehrát</button>
@@ -121,7 +122,11 @@
           </select>
         </div>
         <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="droneToggle" /> Podkladový meditační dron (D2)</label>
+          <label><input type="checkbox" id="aumToggle" /> Vokální dron Óm / Aum (136,1 Hz)</label>
+        </div>
+        <div class="control-row">
+          <label for="aumSlider">Hlasitost Óm (Aum): <span id="aumVal">45 %</span></label>
+          <input type="range" id="aumSlider" min="0" max="100" value="45" />
         </div>
         <div class="control-row">
           <label for="rainSlider">Déšť: <span id="rainVal">0 %</span></label>
@@ -162,6 +167,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
