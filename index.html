@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0f19" />
   <title>Harmonický Tonnetz, Pattern & 3D Toroid</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=27" />
+  <link rel="stylesheet" href="style.css?v=28" />
   <style>
     .canvas-panel {
       display: flex !important;
@@ -17,14 +17,14 @@
     }
     .canvas-wrapper {
       width: 100% !important;
-      height: 360px !important;
-      min-height: 320px !important;
+      height: 350px !important;
+      min-height: 310px !important;
       position: relative !important;
       display: block !important;
     }
     @media (min-width: 901px) {
       .canvas-wrapper {
-        height: 480px !important;
+        height: 470px !important;
       }
     }
     #stage {
@@ -66,11 +66,11 @@
   <header class="topbar">
     <div class="brand">
       <h1>Harmonický Tonnetz, Pattern &amp; 3D Toroid</h1>
-      <span class="subtitle">Šestiúhelníková hvězda (La Estrella) · Tonnetz · 3D Toroid · 432 Hz &amp; Óm</span>
+      <span class="subtitle">Tonnetz mřížka · ✡ Hexagon Pattern · 3D Toroid · 432 Hz &amp; Óm</span>
     </div>
     <div class="view-switch">
-      <button id="btnViewStar" class="btn active">✡ Hexagon Pattern</button>
-      <button id="btnView2D" class="btn">2D Mřížka</button>
+      <button id="btnView2D" class="btn active">2D Mřížka</button>
+      <button id="btnViewStar" class="btn">✡ Hexagon Pattern</button>
       <button id="btnView3D" class="btn">3D Toroid</button>
     </div>
   </header>
@@ -80,8 +80,8 @@
       <div class="legend-header">
         <div class="legend-items">
           <span><i class="dot active"></i>Aktivní tón</span>
-          <span><i class="dot major"></i>Kvinty / Dur (Zlatá)</span>
-          <span><i class="dot minor"></i>Kvarty / Moll (Fialová)</span>
+          <span><i class="dot major"></i>Durový trojzvuk</span>
+          <span><i class="dot minor"></i>Mollový trojzvuk</span>
         </div>
         <div id="chordStatus" class="chord-status">Připraveno ke hře</div>
       </div>
@@ -106,7 +106,7 @@
       </div>
 
       <div class="canvas-hint">
-        Hexagon Pattern (Zrcadlová osa D–As) · Tonnetz mřížka · 3D Toroid | Klávesy A–L nebo kliknutí
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) · Klávesy A–L
       </div>
     </section>
 
@@ -142,8 +142,8 @@
         <div class="control-row">
           <label for="melodySelect">Výběr melodie</label>
           <select id="melodySelect">
-            <option value="starCircle" selected>1. Hexagon Pattern (Kvinty &amp; Kvarty od D)</option>
-            <option value="videoExact">2. Skladba z videa (E – G – D dur – a moll – C)</option>
+            <option value="videoExact" selected>1. Skladba z videa (E – G – D dur – a moll – C)</option>
+            <option value="starCircle">2. Hexagon Pattern (Kvinty &amp; Kvarty od D)</option>
             <option value="calm">3. Klidné rozklady (Cmaj7 – Am7)</option>
           </select>
         </div>
@@ -168,6 +168,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=27"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>
