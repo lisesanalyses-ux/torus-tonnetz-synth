@@ -4,73 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Harmonický Tonnetz, Pattern & 3D Toroid</title>
+  <title>Harmonický Tonnetz & 3D Toroid</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=28" />
-  <style>
-    .canvas-panel {
-      display: flex !important;
-      flex-direction: column !important;
-      padding: 12px 16px !important;
-      background: radial-gradient(circle at center, #131c31 0%, #090d16 100%) !important;
-      width: 100% !important;
-    }
-    .canvas-wrapper {
-      width: 100% !important;
-      height: 350px !important;
-      min-height: 310px !important;
-      position: relative !important;
-      display: block !important;
-    }
-    @media (min-width: 901px) {
-      .canvas-wrapper {
-        height: 470px !important;
-      }
-    }
-    #stage {
-      width: 100% !important;
-      height: 100% !important;
-      display: block !important;
-      cursor: pointer !important;
-      touch-action: none !important;
-    }
-    .piano-keyboard {
-      display: grid !important;
-      grid-template-columns: repeat(12, 1fr) !important;
-      gap: 4px !important;
-      margin-top: 10px !important;
-      width: 100% !important;
-      min-height: 58px !important;
-    }
-    .piano-key {
-      height: 56px !important;
-      border-radius: 0 0 6px 6px !important;
-      border: 1px solid #475569 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      justify-content: flex-end !important;
-      padding-bottom: 5px !important;
-      cursor: pointer !important;
-      user-select: none !important;
-      touch-action: none !important;
-    }
-    .piano-key.white { background: #f1f5f9 !important; color: #0f172a !important; }
-    .piano-key.black { background: #1e293b !important; color: #f8fafc !important; height: 46px !important; }
-    .piano-key.lit { background: #0284c7 !important; color: #ffffff !important; border-color: #7dd3fc !important; transform: translateY(2px); }
-    .piano-key-name { font-size: 0.78rem !important; font-weight: 700 !important; line-height: 1.1 !important; }
-    .piano-key-hint { font-size: 0.62rem !important; opacity: 0.75 !important; }
-  </style>
+  <link rel="stylesheet" href="style.css?v=29" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1>Harmonický Tonnetz, Pattern &amp; 3D Toroid</h1>
-      <span class="subtitle">Tonnetz mřížka · ✡ Hexagon Pattern · 3D Toroid · 432 Hz &amp; Óm</span>
+      <h1>Harmonický Tonnetz &amp; 3D Toroid</h1>
+      <span class="subtitle">Interaktivní tónová síť · 3D Toroid · 432 Hz &amp; Óm</span>
     </div>
     <div class="view-switch">
       <button id="btnView2D" class="btn active">2D Mřížka</button>
-      <button id="btnViewStar" class="btn">✡ Hexagon Pattern</button>
+      <button id="btnViewStar" class="btn">✡ Pattern</button>
       <button id="btnView3D" class="btn">3D Toroid</button>
     </div>
   </header>
@@ -90,27 +36,31 @@
         <canvas id="stage"></canvas>
       </div>
 
-      <div class="piano-keyboard" id="pianoKeyboard">
-        <button type="button" class="piano-key white" data-pc="0"><span class="piano-key-name">C</span><span class="piano-key-hint">S</span></button>
-        <button type="button" class="piano-key black" data-pc="1"><span class="piano-key-name">C#</span><span class="piano-key-hint">Q</span></button>
-        <button type="button" class="piano-key white" data-pc="2"><span class="piano-key-name">D</span><span class="piano-key-hint">F</span></button>
-        <button type="button" class="piano-key black" data-pc="3"><span class="piano-key-name">D#</span><span class="piano-key-hint">E</span></button>
-        <button type="button" class="piano-key white" data-pc="4"><span class="piano-key-name">E</span><span class="piano-key-hint">H</span></button>
-        <button type="button" class="piano-key white" data-pc="5"><span class="piano-key-name">F</span><span class="piano-key-hint">A</span></button>
-        <button type="button" class="piano-key black" data-pc="6"><span class="piano-key-name">F#</span><span class="piano-key-hint">4</span></button>
-        <button type="button" class="piano-key white" data-pc="7"><span class="piano-key-name">G</span><span class="piano-key-hint">D</span></button>
-        <button type="button" class="piano-key black" data-pc="8"><span class="piano-key-name">As</span><span class="piano-key-hint">W</span></button>
-        <button type="button" class="piano-key white" data-pc="9"><span class="piano-key-name">A</span><span class="piano-key-hint">G</span></button>
-        <button type="button" class="piano-key black" data-pc="10"><span class="piano-key-name">B</span><span class="piano-key-hint">R</span></button>
-        <button type="button" class="piano-key white" data-pc="11"><span class="piano-key-name">H</span><span class="piano-key-hint">J</span></button>
-      </div>
-
       <div class="canvas-hint">
-        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) · Klávesy A–L
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗)
       </div>
     </section>
 
     <aside class="controls-panel">
+      <div class="card">
+        <h2>Relaxační melodie</h2>
+        <div class="control-row">
+          <label for="melodySelect">Výběr melodie</label>
+          <select id="melodySelect">
+            <option value="eveningCalm" selected>Večerní klid</option>
+            <option value="videoExact">Harmonická sekvence (D dur &amp; a moll)</option>
+            <option value="torusPaths">Dráhy 3D Toru (F – D – A – F# – D)</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="bpmSlider">Tempo přehrávání: <span id="bpmVal">64 BPM</span></label>
+          <input type="range" id="bpmSlider" min="40" max="140" value="64" />
+        </div>
+        <div class="control-row">
+          <button id="btnPlayMelody" class="btn primary" style="width:100%;">▶ Přehrát</button>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Zvukový rejstřík &amp; Režim</h2>
         <div class="control-row">
@@ -126,7 +76,6 @@
           <label for="playModeSelect">Režim kliknutí</label>
           <select id="playModeSelect">
             <option value="single" selected>Jednotlivé tóny (vrstvení do trojzvuků)</option>
-            <option value="mirror">Zrcadlový dvojzvuk (Osa D–As)</option>
             <option value="major">Durový trojzvuk (Zlatý)</option>
             <option value="minor">Mollový trojzvuk (Fialový)</option>
           </select>
@@ -134,25 +83,6 @@
         <div class="control-row">
           <label for="reverbSlider">Dozvuk (Reverb): <span id="reverbVal">60 %</span></label>
           <input type="range" id="reverbSlider" min="0" max="100" value="60" />
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Relaxační melodie &amp; 432 Hz</h2>
-        <div class="control-row">
-          <label for="melodySelect">Výběr melodie</label>
-          <select id="melodySelect">
-            <option value="videoExact" selected>1. Skladba z videa (E – G – D dur – a moll – C)</option>
-            <option value="starCircle">2. Hexagon Pattern (Kvinty &amp; Kvarty od D)</option>
-            <option value="calm">3. Klidné rozklady (Cmaj7 – Am7)</option>
-          </select>
-        </div>
-        <div class="control-row">
-          <label for="bpmSlider">Tempo: <span id="bpmVal">64 BPM</span></label>
-          <input type="range" id="bpmSlider" min="40" max="140" value="64" />
-        </div>
-        <div class="control-row">
-          <button id="btnPlayMelody" class="btn primary" style="width:100%;">▶ Přehrát</button>
         </div>
         <div class="control-row">
           <label for="tuningSelect">Ladění komorního A</label>
@@ -168,6 +98,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>
