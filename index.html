@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Torus Tonnetz Synth — Harmonic Star Patterns</title>
+  <title>Torus Tonnetz Synth — Progressive Harmonies</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <h1>Torus Tonnetz Synth</h1>
-      <span class="subtitle" data-i18n="subtitle">Harmonická tónová síť · Hvězdné patterny · 3D Toroid</span>
+      <span class="subtitle" data-i18n="subtitle">Postupné vrstvení harmonických tónů · Tonnetz · 3D Toroid</span>
     </div>
     <div class="view-switch">
       <span id="midiStatus" class="midi-badge" data-i18n="midiOff">MIDI: Nepřipojeno</span>
@@ -26,12 +26,11 @@
     <section class="canvas-panel">
       <div class="legend-header">
         <div class="legend-items">
-          <span><i class="dot active"></i><em data-i18n="legendActive">Aktivní tón</em></span>
-          <span><i class="dot gold"></i><em data-i18n="legendMajor">Durový trojzvuk</em></span>
-          <span><i class="dot purple"></i><em data-i18n="legendMinor">Mollový trojzvuk</em></span>
-          <span><i class="dot star"></i><em data-i18n="legendStar">Harmonická hvězda</em></span>
+          <span><i class="dot active"></i><em data-i18n="legendActive">Poslední přidaný tón</em></span>
+          <span><i class="dot gold"></i><em data-i18n="legendGold">Kvintová vazba</em></span>
+          <span><i class="dot blue"></i><em data-i18n="legendBlue">Terciová vazba</em></span>
         </div>
-        <div id="chordStatus" class="chord-status" data-i18n="ready">Hrajte na síť nebo spusťte pattern pro harmonizaci do hvězdy</div>
+        <div id="chordStatus" class="chord-status" data-i18n="ready">Klikněte na tón pro jeho přidání do harmonie</div>
       </div>
 
       <div class="canvas-wrapper">
@@ -39,41 +38,36 @@
       </div>
 
       <div class="canvas-hint" id="canvasHint" data-i18n="hint">
-        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Každý tón a pattern postupně skládá 6-cípou hvězdu harmonií.
+        Každým kliknutím nebo krokem patternu přidáte další harmonický tón a propojíte jej do vznikajícího obrazce.
       </div>
     </section>
 
     <aside class="controls-panel">
       <div class="card">
-        <h2 data-i18n="secPatterns">Harmonizační patterny</h2>
+        <h2 data-i18n="secPatterns">Postupná harmonizace</h2>
         <div class="control-row">
-          <label for="melodySelect" data-i18n="lblMelody">Výběr patternu</label>
+          <label for="melodySelect" data-i18n="lblMelody">Automatické přidávání tónů (pattern)</label>
           <select id="melodySelect">
-            <option value="starBuild" data-i18n="patStar">Harmonizace do šesticípé hvězdy</option>
-            <option value="mirrorAxis" data-i18n="patMirror">Zrcadlový pattern (Osa D–As)</option>
-            <option value="evening" data-i18n="patEvening">Večerní klid (Relaxační rozklad)</option>
+            <option value="starBuild" data-i18n="patStar">Skládání šesticípého vzoru (po 1 tónu)</option>
+            <option value="mirrorAxis" data-i18n="patMirror">Zrcadlové přidávání (Osa D–As)</option>
+            <option value="evening" data-i18n="patEvening">Večerní klid (Postupný rozklad)</option>
           </select>
         </div>
         <div class="control-row">
-          <label for="bpmSlider"><span data-i18n="lblBpm">Tempo přehrávání</span>: <span id="bpmVal">64 BPM</span></label>
-          <input type="range" id="bpmSlider" min="40" max="140" value="64" />
+          <label for="bpmSlider"><span data-i18n="lblBpm">Rychlost přidávání</span>: <span id="bpmVal">60 BPM</span></label>
+          <input type="range" id="bpmSlider" min="40" max="140" value="60" />
         </div>
         <div class="btn-grid two-col" style="margin-bottom: 0.65rem;">
-          <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Spustit pattern</button>
+          <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Přidávat tóny</button>
           <button id="btnStopMelody" class="btn" data-i18n="btnStop">■ Zastavit</button>
         </div>
-        <div class="control-row">
-          <label for="playModeSelect" data-i18n="lblPlayMode">Režim harmonizace při hře</label>
-          <select id="playModeSelect">
-            <option value="star" selected data-i18n="modeStar">Hvězdná harmonie (Tón + 6-cípý obrazec)</option>
-            <option value="chord" data-i18n="modeChord">Harmonický trojzvuk (Dur / Moll)</option>
-            <option value="single" data-i18n="modeSingle">Jednotlivé tóny (s vykreslením stopy)</option>
-          </select>
-        </div>
         <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="keepTrailToggle" checked /> <span data-i18n="lblTrail">Uchovávat vykreslenou hvězdu v síti</span></label>
+          <label><input type="checkbox" id="sustainStackToggle" checked /> <span data-i18n="lblStack">Nechat přidané tóny jemně doznívat</span></label>
         </div>
-        <button id="btnClearStar" class="btn" style="width: 100%;" data-i18n="btnClearStar">Vymazat vykreslený obrazec</button>
+        <div class="btn-grid two-col">
+          <button id="btnUndoNote" class="btn" data-i18n="btnUndo">↩ Odebrat poslední</button>
+          <button id="btnClearStar" class="btn danger" data-i18n="btnClearStar">✕ Vymazat vše</button>
+        </div>
       </div>
 
       <div class="card">
@@ -88,8 +82,8 @@
           </select>
         </div>
         <div class="control-row">
-          <label for="reverbSlider"><span data-i18n="lblReverb">Dozvuk (Ozvěna)</span>: <span id="reverbVal">60 %</span></label>
-          <input type="range" id="reverbSlider" min="0" max="100" value="60" />
+          <label for="reverbSlider"><span data-i18n="lblReverb">Dozvuk (Ozvěna)</span>: <span id="reverbVal">65 %</span></label>
+          <input type="range" id="reverbSlider" min="0" max="100" value="65" />
         </div>
         <div class="control-row">
           <label for="tuningSelect" data-i18n="lblTuning">Ladění komorního A</label>
@@ -112,21 +106,15 @@
       </div>
 
       <div class="card">
-        <h2 data-i18n="secLooper">Looper &amp; Export</h2>
-        <div class="btn-grid three-col">
-          <button id="btnRecLoop" class="btn danger" data-i18n="btnRecLoop">● Nahrát</button>
-          <button id="btnPlayLoop" class="btn" disabled data-i18n="btnPlayLoop">▶ Přehrát</button>
-          <button id="btnClearLoops" class="btn" disabled data-i18n="btnClearLoops">Smazat</button>
-        </div>
-        <div id="tracksList" class="tracks-list"></div>
-        <div class="btn-grid two-col" style="margin-top: 0.45rem;">
+        <h2 data-i18n="secLooper">Export záznamu</h2>
+        <div class="btn-grid two-col">
           <button id="btnRecWav" class="btn" data-i18n="btnWav">● Záznam WAV</button>
-          <button id="btnExportMidi" class="btn" disabled data-i18n="btnMidi">Stáhnout MIDI</button>
+          <button id="btnExportMidi" class="btn" data-i18n="btnMidi">Stáhnout MIDI</button>
         </div>
       </div>
     </aside>
   </main>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
