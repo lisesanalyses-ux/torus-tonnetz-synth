@@ -118,8 +118,7 @@ body {
 
 .dot.active { background: #38bdf8; }
 .dot.gold { background: #fbbf24; }
-.dot.purple { background: #a78bfa; }
-.dot.star { background: #f43f5e; }
+.dot.blue { background: #a78bfa; }
 
 .chord-status {
   font-size: 0.86rem;
@@ -130,13 +129,13 @@ body {
 
 .canvas-wrapper {
   width: 100%;
-  height: 330px;
+  height: 340px;
   position: relative;
 }
 
 @media (min-width: 901px) {
   .canvas-wrapper {
-    height: 490px;
+    height: 500px;
   }
 }
 
@@ -228,7 +227,6 @@ select, input[type="range"] {
 }
 
 .btn:hover:not(:disabled) { background: #475569; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.active, .btn.primary { background: #0284c7; border-color: #38bdf8; }
 .btn.danger { background: #991b1b; border-color: #ef4444; }
 .btn.recording { background: #dc2626; animation: pulse 1.2s infinite; }
@@ -240,21 +238,3 @@ select, input[type="range"] {
 
 .btn-grid { display: grid; gap: 0.45rem; }
 .btn-grid.two-col { grid-template-columns: repeat(2, 1fr); }
-.btn-grid.three-col { grid-template-columns: repeat(3, 1fr); }
-
-.tracks-list {
-  margin-top: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.track-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #0f172a;
-  padding: 0.35rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.78rem;
-}
