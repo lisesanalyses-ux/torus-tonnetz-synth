@@ -1,4 +1,4 @@
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
 const SCALES = {
   chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   majorPenta: [0, 2, 4, 7, 9],
@@ -13,7 +13,10 @@ const I18N = {
     midiOn: 'MIDI: Připojeno',
     view2d: '2D Mřížka',
     view3d: '3D Toroid',
-    hint: 'Klikněte na tóny, použijte klávesnici (Q–P, A–L, Z–M) nebo připojte MIDI kontrolér. V 3D režimu táhněte myší pro otáčení.',
+    hint: 'Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Klikněte na tón pro zvuk i akordy.',
+    legendActive: 'Aktivní tón',
+    legendMajor: 'Durový trojzvuk',
+    legendMinor: 'Mollový trojzvuk',
     secInstrument: 'Nástroj & Stupnice',
     lblInstrument: 'Zvukový rejstřík',
     instHarp: 'Harfa',
@@ -27,12 +30,13 @@ const I18N = {
     lblReverb: 'Dozvuk (Reverb)',
     lblArp: 'Arpeggiator (rozklad tónů)',
     secRelax: 'Relaxace & 432 Hz',
-    lblMelody: 'Předdefinovaná melodie',
+    lblMelody: 'Relaxační melodie',
+    melEvening: 'Večerní klid',
     melCalm: 'Klidné rozklady (Cmaj7 – Am7)',
     melMed: 'Meditativní kvinty',
-    melCos: 'Kosmický torus',
-    btnPlay: 'Přehrát',
-    btnStop: 'Zastavit',
+    lblBpm: 'Tempo přehrávání',
+    btnPlay: '▶ Přehrát melodii',
+    btnStop: '■ Zastavit',
     lblTuning: 'Ladění komorního A',
     tun432: '432 Hz (Relaxační)',
     tun440: '440 Hz (Standardní)',
@@ -50,7 +54,8 @@ const I18N = {
     btnClearLoops: 'Smazat',
     btnWav: '● Záznam WAV',
     btnSaveWav: '■ Uložit WAV',
-    btnMidi: 'Stáhnout MIDI'
+    btnMidi: 'Stáhnout MIDI',
+    ready: 'Připraveno ke hře'
   },
   en: {
     subtitle: 'Interactive Tone Lattice & 3D Meditation Synthesizer',
@@ -58,7 +63,10 @@ const I18N = {
     midiOn: 'MIDI: Connected',
     view2d: '2D Grid',
     view3d: '3D Toroid',
-    hint: 'Click notes, use keyboard (Q–P, A–L, Z–M) or connect a MIDI controller. Drag to rotate in 3D mode.',
+    hint: 'Fifths (→) · Major Thirds (↘) · Minor Thirds (↗) | Click a note to play & highlight triads.',
+    legendActive: 'Active Note',
+    legendMajor: 'Major Triad',
+    legendMinor: 'Minor Triad',
     secInstrument: 'Instrument & Scale',
     lblInstrument: 'Sound Preset',
     instHarp: 'Harp',
@@ -72,12 +80,13 @@ const I18N = {
     lblReverb: 'Reverb',
     lblArp: 'Arpeggiator (Note Spread)',
     secRelax: 'Relaxation & 432 Hz',
-    lblMelody: 'Preset Melody',
+    lblMelody: 'Relaxing Melody',
+    melEvening: 'Evening Calm',
     melCalm: 'Calm Arpeggios (Cmaj7 – Am7)',
     melMed: 'Meditative Fifths',
-    melCos: 'Cosmic Torus',
-    btnPlay: 'Play',
-    btnStop: 'Stop',
+    lblBpm: 'Playback Tempo',
+    btnPlay: '▶ Play Melody',
+    btnStop: '■ Stop',
     lblTuning: 'Concert A Tuning',
     tun432: '432 Hz (Relaxing)',
     tun440: '440 Hz (Standard)',
@@ -95,14 +104,18 @@ const I18N = {
     btnClearLoops: 'Clear',
     btnWav: '● Record WAV',
     btnSaveWav: '■ Save WAV',
-    btnMidi: 'Download MIDI'
+    btnMidi: 'Download MIDI',
+    ready: 'Ready to play'
   }
 };
 
-const KEY_ROWS = [
-  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i'],
-  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k'],
-  ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',']
+// Presne rozlozeni klaves a tonu podle puvodniho prototypu (5 rad po 7 tonech)
+const PROTOTYPE_LAYOUT = [
+  { row: 0, startMidi: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] }, // A, E, H, F#, C#, G#, D#
+  { row: 1, startMidi: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] }, // C#, G#, D#, B, F, C, G
+  { row: 2, startMidi: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] }, // F, C, G, D, A, E, H
+  { row: 3, startMidi: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] }, // A, E, H, F#, C#, G#, D#
+  { row: 4, startMidi: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }  // C#, G#, D#, B, F, C, G
 ];
 
 const state = {
@@ -112,6 +125,7 @@ const state = {
   instrument: 'harp',
   scale: 'chromatic',
   tuning: 432,
+  bpm: 68,
   reverb: 0.45,
   arpeggiator: false,
   rotX: 0.55,
@@ -120,9 +134,11 @@ const state = {
   isDragging: false,
   dragMoved: false,
   lastMouse: { x: 0, y: 0 },
+  selectedNode: null,
   activeNodes: new Map(),
   ripples: [],
   nodes: [],
+  triangles: [],
   melodyTimer: null,
   isRecordingLoop: false,
   loopStartTime: 0,
@@ -154,6 +170,7 @@ function applyLanguage(lang) {
   });
   const midiBadge = document.getElementById('midiStatus');
   midiBadge.textContent = state.midiConnected ? dict.midiOn : dict.midiOff;
+  updateChordStatus();
 }
 
 document.getElementById('btnLang').addEventListener('click', () => {
@@ -204,16 +221,34 @@ function midiToFreq(midi) {
   return state.tuning * Math.pow(2, (midi - 69) / 12);
 }
 
-function playTone(midi, velocity = 0.65, isSubNote = false) {
+function updateChordStatus() {
+  const statusEl = document.getElementById('chordStatus');
+  if (!statusEl) return;
+  if (!state.selectedNode) {
+    statusEl.textContent = I18N[state.lang].ready;
+    return;
+  }
+  const pc = state.selectedNode.pitchClass;
+  const rootName = NOTE_NAMES[pc];
+  const minorThird = NOTE_NAMES[(pc + 3) % 12];
+  const majorThird = NOTE_NAMES[(pc + 4) % 12];
+  const fifth = NOTE_NAMES[(pc + 7) % 12];
+  if (state.lang === 'cs') {
+    statusEl.textContent = `${rootName.toLowerCase()} moll (${rootName}–${minorThird}–${fifth}) | ${rootName} dur (${rootName}–${majorThird}–${fifth})`;
+  } else {
+    statusEl.textContent = `${rootName} minor (${rootName}–${minorThird}–${fifth}) | ${rootName} major (${rootName}–${majorThird}–${fifth})`;
+  }
+}
+
+function playTone(midi, velocity = 0.65, isSubNote = false, sourceNode = null) {
   initAudio();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 
   if (state.arpeggiator && !isSubNote) {
-    const intervals = [0, 4, 7, 12];
+    const intervals = [0, 3, 7, 12];
     intervals.forEach((step, idx) => {
       setTimeout(() => playTone(midi + step, velocity * 0.85, true), idx * 140);
     });
-    return;
   }
 
   const now = audioCtx.currentTime;
@@ -275,8 +310,10 @@ function playTone(midi, velocity = 0.65, isSubNote = false) {
   }
 
   state.activeNodes.set(midi, Date.now());
-  const node = state.nodes.find((n) => n.midi === midi);
+  const node = sourceNode || state.nodes.find((n) => n.midi === midi);
   if (node) {
+    state.selectedNode = node;
+    updateChordStatus();
     state.ripples.push({ x: node.screenX, y: node.screenY, r: 12, alpha: 0.9, midi });
   }
 
@@ -289,7 +326,7 @@ function playTone(midi, velocity = 0.65, isSubNote = false) {
   }
 }
 
-// Web MIDI API podpora
+// Web MIDI API
 if (navigator.requestMIDIAccess) {
   navigator.requestMIDIAccess().then((midiAccess) => {
     const updateMidiInputs = () => {
@@ -351,24 +388,55 @@ function setupAmbientNoises() {
 
 function buildGrid() {
   state.nodes = [];
-  const rows = 3;
-  const cols = 8;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const midi = 48 + c * 7 + (rows - 1 - r) * 4;
-      const normalizedMidi = 48 + ((midi - 48) % 24);
-      const pitchClass = normalizedMidi % 12;
-      state.nodes.push({
+  const gridMap = [];
+
+  PROTOTYPE_LAYOUT.forEach((rowDef, r) => {
+    const rowNodes = [];
+    for (let c = 0; c < 7; c++) {
+      // Po radku vzdy kvinta (+7 pultonu)
+      const rawMidi = rowDef.startMidi + c * 7;
+      const pitchClass = rawMidi % 12;
+      const midi = 48 + pitchClass + (r < 2 ? 12 : 0);
+      const node = {
+        id: `${r}-${c}`,
         row: r,
         col: c,
-        midi: normalizedMidi,
+        midi,
         pitchClass,
         name: NOTE_NAMES[pitchClass],
-        keyLabel: KEY_ROWS[r][c].toUpperCase(),
+        keyLabel: rowDef.keys[c].toUpperCase(),
         screenX: 0,
         screenY: 0,
         z: 0
-      });
+      };
+      state.nodes.push(node);
+      rowNodes.push(node);
+    }
+    gridMap.push(rowNodes);
+  });
+
+  // Sestaveni trojuhelniku (durove a mollove trojzvuky) mezi sousednimi radami
+  state.triangles = [];
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 6; c++) {
+      const a = gridMap[r][c];
+      const b = gridMap[r][c + 1];
+      const d = gridMap[r + 1][c];
+      const e = gridMap[r + 1][c + 1];
+
+      if (r % 2 === 0) {
+        // Sudy radek posunuty vlevo oproti lichemu:
+        // Dolu mirici trojuhelnik (a, b, d) -> Durovy trojzvuk (napr. A-E-C# = A dur)
+        state.triangles.push({ type: 'major', nodes: [a, b, d] });
+        // Nahoru mirici trojuhelnik (b, d, e) -> Mollovy trojzvuk (napr. E-C#-G# = c# moll)
+        state.triangles.push({ type: 'minor', nodes: [b, d, e] });
+      } else {
+        // Lichy radek posunuty vpravo oproti sudemu:
+        // Nahoru mirici trojuhelnik (a, d, e) -> Mollovy trojzvuk (napr. C#-F-C = f moll)
+        state.triangles.push({ type: 'minor', nodes: [a, d, e] });
+        // Dolu mirici trojuhelnik (a, b, e) -> Durovy trojzvuk (napr. C#-G#-C = C# dur)
+        state.triangles.push({ type: 'major', nodes: [a, b, e] });
+      }
     }
   }
 }
@@ -394,8 +462,10 @@ function drawHexagon(x, y, radius, fill, stroke, lineWidth = 1.5) {
     else ctx.lineTo(px, py);
   }
   ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
   ctx.lineWidth = lineWidth;
   ctx.strokeStyle = stroke;
   ctx.stroke();
@@ -413,49 +483,87 @@ function render() {
     ctx.strokeStyle = `rgba(56, 189, 248, ${rip.alpha})`;
     ctx.lineWidth = 2;
     ctx.stroke();
-    rip.r += 1.8;
+    rip.r += 1.6;
     rip.alpha *= 0.96;
   });
 
   if (state.view === '2d') {
-    const hexR = Math.min(canvas.width / 17, canvas.height / 7.5, 48);
+    const hexR = Math.min(canvas.width / 15.5, canvas.height / 9.2, 42);
     const hexW = Math.sqrt(3) * hexR;
     const hexH = 1.5 * hexR;
-    const startX = canvas.width / 2 - (7 * hexW) / 2;
-    const startY = canvas.height / 2 - hexH;
+    const startX = canvas.width / 2 - (6.5 * hexW) / 2;
+    const startY = canvas.height / 2 - (4 * hexH) / 2;
 
     state.nodes.forEach((node) => {
       const offsetX = node.row % 2 === 1 ? hexW / 2 : 0;
       node.screenX = startX + node.col * hexW + offsetX;
       node.screenY = startY + node.row * hexH;
       node.z = 0;
+    });
 
-      const isActive = now - (state.activeNodes.get(node.midi) || 0) < 420;
+    // Vykresleni sestiuhlenikove mrizky kolem kazdeho tonu (jako v prototypu)
+    state.nodes.forEach((node) => {
+      drawHexagon(node.screenX, node.screenY, hexR, 'rgba(15, 23, 42, 0.45)', 'rgba(51, 65, 85, 0.7)', 1.2);
+    });
+
+    // Vykresleni trojzvukovych krouzku (Zlaty = Durovy trojzvuk, Fialovy = Mollovy trojzvuk)
+    state.triangles.forEach((tri) => {
+      const cx = (tri.nodes[0].screenX + tri.nodes[1].screenX + tri.nodes[2].screenX) / 3;
+      const cy = (tri.nodes[0].screenY + tri.nodes[1].screenY + tri.nodes[2].screenY) / 3;
+
+      const isHighlighted = state.selectedNode && tri.nodes.some((n) => n.id === state.selectedNode.id);
+      const radius = hexR * 0.25;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+
+      if (tri.type === 'major') {
+        ctx.strokeStyle = isHighlighted ? '#fbbf24' : 'rgba(217, 155, 38, 0.55)';
+        ctx.fillStyle = isHighlighted ? 'rgba(251, 191, 36, 0.25)' : 'transparent';
+      } else {
+        ctx.strokeStyle = isHighlighted ? '#a78bfa' : 'rgba(139, 92, 246, 0.55)';
+        ctx.fillStyle = isHighlighted ? 'rgba(167, 139, 250, 0.25)' : 'transparent';
+      }
+      ctx.lineWidth = isHighlighted ? 2.2 : 1.3;
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Vykresleni nazvu tonu a klavesovych zkratek
+    state.nodes.forEach((node) => {
+      const isPlaying = now - (state.activeNodes.get(node.midi) || 0) < 420;
+      const isSelected = state.selectedNode && state.selectedNode.id === node.id;
       const inScale = allowedPitches.includes(node.pitchClass);
 
-      const fill = isActive ? '#0284c7' : inScale ? '#1e293b' : '#0f172a';
-      const stroke = isActive ? '#7dd3fc' : inScale ? '#38bdf8' : '#334155';
+      if (isPlaying || isSelected) {
+        ctx.beginPath();
+        ctx.arc(node.screenX, node.screenY, hexR * 0.42, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
 
-      drawHexagon(node.screenX, node.screenY, hexR * 0.94, fill, stroke, isActive ? 2.5 : 1.3);
-
-      ctx.fillStyle = inScale ? '#f8fafc' : '#64748b';
+      ctx.fillStyle = isPlaying || isSelected ? '#38bdf8' : inScale ? '#e2e8f0' : '#475569';
       ctx.font = `bold ${Math.round(hexR * 0.36)}px system-ui`;
       ctx.textAlign = 'center';
-      ctx.fillText(node.name, node.screenX, node.screenY + 3);
+      ctx.fillText(node.name, node.screenX, node.screenY + 4);
 
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = `${Math.round(hexR * 0.24)}px system-ui`;
-      ctx.fillText(node.keyLabel, node.screenX, node.screenY + hexR * 0.45);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.font = `${Math.round(hexR * 0.21)}px system-ui`;
+      ctx.fillText(node.keyLabel, node.screenX, node.screenY + hexR * 0.58);
     });
   } else {
+    // 3D Toroid projekce
     const R = Math.min(canvas.width, canvas.height) * 0.27;
-    const r = R * 0.45;
+    const r = R * 0.46;
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
 
     const projected = state.nodes.map((node) => {
-      const u = (node.col / 8) * Math.PI * 2;
-      const v = (node.row / 3) * Math.PI * 2;
+      const u = (node.col / 7) * Math.PI * 2;
+      const v = (node.row / 5) * Math.PI * 2;
 
       let x = (R + r * Math.cos(v)) * Math.cos(u);
       let y = (R + r * Math.cos(v)) * Math.sin(u);
@@ -479,26 +587,25 @@ function render() {
       return { node, scale };
     });
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < projected.length; i++) {
-      for (let j = i + 1; j < projected.length; j++) {
-        const a = projected[i].node;
-        const b = projected[j].node;
-        const diff = Math.abs(a.midi - b.midi);
-        if (diff === 7 || diff === 4) {
-          ctx.beginPath();
-          ctx.moveTo(a.screenX, a.screenY);
-          ctx.lineTo(b.screenX, b.screenY);
-          ctx.stroke();
-        }
-      }
-    }
+    // Geometricke spojnice trojzvuku na 3D toroidu
+    state.triangles.forEach((tri) => {
+      const isHighlighted = state.selectedNode && tri.nodes.some((n) => n.id === state.selectedNode.id);
+      ctx.beginPath();
+      ctx.moveTo(tri.nodes[0].screenX, tri.nodes[0].screenY);
+      ctx.lineTo(tri.nodes[1].screenX, tri.nodes[1].screenY);
+      ctx.lineTo(tri.nodes[2].screenX, tri.nodes[2].screenY);
+      ctx.closePath();
+      ctx.strokeStyle = isHighlighted
+        ? tri.type === 'major' ? 'rgba(251, 191, 36, 0.7)' : 'rgba(167, 139, 250, 0.7)'
+        : 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = isHighlighted ? 1.8 : 0.9;
+      ctx.stroke();
+    });
 
     projected.sort((a, b) => b.node.z - a.node.z);
 
     projected.forEach(({ node, scale }) => {
-      const radius = 26 * scale;
+      const radius = 22 * scale;
       const isActive = now - (state.activeNodes.get(node.midi) || 0) < 420;
       const inScale = allowedPitches.includes(node.pitchClass);
 
@@ -506,12 +613,12 @@ function render() {
       ctx.arc(node.screenX, node.screenY, radius, 0, Math.PI * 2);
       ctx.fillStyle = isActive ? '#0284c7' : inScale ? '#1e293b' : '#0f172a';
       ctx.fill();
-      ctx.lineWidth = isActive ? 2.5 : 1.4;
+      ctx.lineWidth = isActive ? 2.4 : 1.3;
       ctx.strokeStyle = isActive ? '#7dd3fc' : inScale ? '#38bdf8' : '#334155';
       ctx.stroke();
 
       ctx.fillStyle = inScale ? '#f8fafc' : '#64748b';
-      ctx.font = `bold ${Math.max(10, Math.round(13 * scale))}px system-ui`;
+      ctx.font = `bold ${Math.max(10, Math.round(12 * scale))}px system-ui`;
       ctx.textAlign = 'center';
       ctx.fillText(node.name, node.screenX, node.screenY + 4);
     });
@@ -546,7 +653,7 @@ window.addEventListener('pointerup', (e) => {
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
     let closest = null;
-    let bestDist = 42;
+    let bestDist = 38;
     state.nodes.forEach((node) => {
       const d = Math.hypot(node.screenX - mx, node.screenY - my);
       if (d < bestDist) {
@@ -554,7 +661,7 @@ window.addEventListener('pointerup', (e) => {
         closest = node;
       }
     });
-    if (closest) playTone(closest.midi);
+    if (closest) playTone(closest.midi, 0.65, false, closest);
   }
   state.isDragging = false;
 });
@@ -563,7 +670,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const key = e.key.toLowerCase();
   const node = state.nodes.find((n) => n.keyLabel.toLowerCase() === key);
-  if (node) playTone(node.midi);
+  if (node) playTone(node.midi, 0.65, false, node);
 });
 
 document.getElementById('btnView2D').addEventListener('click', (e) => {
@@ -590,6 +697,14 @@ document.getElementById('reverbSlider').addEventListener('input', (e) => {
   state.reverb = e.target.value / 100;
   document.getElementById('reverbVal').textContent = `${e.target.value} %`;
   if (reverbGain) reverbGain.gain.value = state.reverb;
+});
+
+document.getElementById('bpmSlider').addEventListener('input', (e) => {
+  state.bpm = Number(e.target.value);
+  document.getElementById('bpmVal').textContent = `${state.bpm} BPM`;
+  if (state.melodyTimer) {
+    restartMelodyTimer();
+  }
 });
 
 document.getElementById('arpToggle').addEventListener('change', (e) => {
@@ -628,27 +743,36 @@ document.getElementById('droneToggle').addEventListener('change', (e) => {
 });
 
 const MELODIES = {
+  evening: [49, 52, 56, 61, 57, 61, 64, 56], // c# moll -> A dur -> E dur (Večerní klid)
   calm: [60, 64, 67, 71, 57, 60, 64, 67],
-  meditation: [48, 55, 62, 55, 53, 60, 67, 60],
-  cosmic: [52, 59, 64, 68, 50, 57, 62, 66]
+  meditation: [48, 55, 62, 55, 53, 60, 67, 60]
 };
 
-document.getElementById('btnPlayMelody').addEventListener('click', (e) => {
+let melodyIndex = 0;
+function restartMelodyTimer() {
+  if (state.melodyTimer) clearInterval(state.melodyTimer);
+  const seq = MELODIES[document.getElementById('melodySelect').value];
+  const intervalMs = Math.round(60000 / state.bpm);
+  state.melodyTimer = setInterval(() => {
+    playTone(seq[melodyIndex % seq.length]);
+    melodyIndex++;
+  }, intervalMs);
+}
+
+document.getElementById('btnPlayMelody').addEventListener('click', () => {
+  if (state.melodyTimer) return;
+  const seq = MELODIES[document.getElementById('melodySelect').value];
+  melodyIndex = 0;
+  playTone(seq[0]);
+  melodyIndex++;
+  restartMelodyTimer();
+});
+
+document.getElementById('btnStopMelody').addEventListener('click', () => {
   if (state.melodyTimer) {
     clearInterval(state.melodyTimer);
     state.melodyTimer = null;
-    e.target.textContent = I18N[state.lang].btnPlay;
-    return;
   }
-  const seq = MELODIES[document.getElementById('melodySelect').value];
-  let idx = 0;
-  playTone(seq[0]);
-  idx++;
-  state.melodyTimer = setInterval(() => {
-    playTone(seq[idx % seq.length]);
-    idx++;
-  }, 650);
-  e.target.textContent = I18N[state.lang].btnStop;
 });
 
 document.getElementById('sleepSelect').addEventListener('change', (e) => {
