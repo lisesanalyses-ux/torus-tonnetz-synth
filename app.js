@@ -14,13 +14,21 @@ const STAR_RING = [
   { index: 11, pc: 7, midi: 67, ring: 'outer', side: 'flat', key: 'w' }
 ];
 
+const GRID_ROWS = [
+  { startMidi: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] },
+  { startMidi: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] },
+  { startMidi: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] },
+  { startMidi: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] },
+  { startMidi: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }
+];
+
 const I18N = {
   cs: {
-    subtitle: 'Šesticípá hvězda harmonií · Osa D–As · 3D Toroid',
+    subtitle: 'Šesticípá hvězda · Tonnetz klávesnice · 3D Toroid',
     midiOff: 'MIDI: Nepřipojeno', midiOn: 'MIDI: Připojeno',
-    viewStar: '✡ Hvězda (2D)', view3d: '◎ Toroid (3D)',
+    viewStar: '✡ Hvězda', viewGrid: '🎹 Tonnetz', view3d: '◎ Toroid',
     legendFifths: 'Kvinty (♯)', legendFourths: 'Kvarty (♭)',
-    legendAxis: 'Zrcadlová osa D–As', legendMirror: 'Zrcadlové dvojče',
+    legendAxis: 'Osa D–As', legendMirror: 'Zrcadlové dvojče',
     hint: 'Svislá osa D–As zrcadlí durové akordy (zlatá strana) na jejich mollová dvojčata (modrá strana).',
     secGeometry: 'Geometrie & Zrcadlení', lblPlayMode: 'Režim hry',
     modeSingle: 'Jednotlivé tóny', modeChord: 'Trojzvuk (Dur / Moll podle strany)',
@@ -41,14 +49,14 @@ const I18N = {
     secLooper: 'Looper & Export', btnRecLoop: '● Nahrát', btnSaveLoop: '■ Uložit',
     btnPlayLoop: '▶ Přehrát', btnStopLoop: '■ Zastavit', btnClearLoops: 'Smazat',
     btnWav: '● Záznam WAV', btnSaveWav: '■ Uložit WAV', btnMidi: 'Stáhnout MIDI',
-    ready: 'Klikněte na libovolný tón hvězdy nebo toroidu'
+    ready: 'Klikněte na tón, klávesu nebo stiskněte 1–0, Q, W'
   },
   en: {
-    subtitle: 'Six-Pointed Star of Harmonies · D–Ab Axis · 3D Toroid',
+    subtitle: 'Six-Pointed Star · Tonnetz Keyboard · 3D Toroid',
     midiOff: 'MIDI: Disconnected', midiOn: 'MIDI: Connected',
-    viewStar: '✡ Star (2D)', view3d: '◎ Toroid (3D)',
+    viewStar: '✡ Star', viewGrid: '🎹 Tonnetz', view3d: '◎ Toroid',
     legendFifths: 'Fifths (♯)', legendFourths: 'Fourths (♭)',
-    legendAxis: 'Mirror Axis D–Ab', legendMirror: 'Mirror Twin',
+    legendAxis: 'D–Ab Axis', legendMirror: 'Mirror Twin',
     hint: 'The vertical D–Ab axis mirrors Major chords (gold side) onto their Minor twins (blue side).',
     secGeometry: 'Geometry & Mirroring', lblPlayMode: 'Play Mode',
     modeSingle: 'Single Notes', modeChord: 'Triad (Major / Minor by side)',
@@ -69,16 +77,16 @@ const I18N = {
     secLooper: 'Looper & Export', btnRecLoop: '● Record', btnSaveLoop: '■ Save',
     btnPlayLoop: '▶ Play', btnStopLoop: '■ Stop', btnClearLoops: 'Clear',
     btnWav: '● Record WAV', btnSaveWav: '■ Save WAV', btnMidi: 'Download MIDI',
-    ready: 'Click any note on the star or toroid'
+    ready: 'Click any note, key button or press 1–0, Q, W'
   }
 };
 
 const state = {
   lang: 'cs', midiConnected: false, view: 'star', instrument: 'pad', playMode: 'chord',
   showLines: true, showMirror: true, tuning: 432, bpm: 64, reverb: 0.6,
-  rotX: 0.55, rotY: 0.35, rotSens: 0.0084, isDown: false, heldIdx: null,
+  rotX: 0.55, rotY: 0.35, rotSens: 0.0084, isDown: false, heldId: null,
   lastMouse: { x: 0, y: 0 }, selNode: null, mirNode: null,
-  active: new Map(), heldVoices: new Map(), ripples: [], nodes: [],
+  active: new Map(), heldVoices: new Map(), ripples: [], nodes: [], gridNodes: [],
   melodyTimer: null, isRecLoop: false, loopStart: 0, curEvents: [],
   tracks: [], loopTimers: [], isPlayingLoops: false, isRecWav: false,
   recorder: null, wavChunks: []
@@ -90,11 +98,53 @@ const $ = (id) => document.getElementById(id);
 
 function buildNodes() {
   state.nodes = STAR_RING.map((item) => ({
-    ...item,
+    ...item, id: `s-${item.index}`,
     name: item.pc === 8 ? 'As' : NOTE_NAMES[item.pc],
     mirrorPc: (4 - item.pc + 12) % 12,
     screenX: 0, screenY: 0, z: 0
   }));
+
+  state.gridNodes = [];
+  GRID_ROWS.forEach((rowDef, r) => {
+    for (let c = 0; c < 7; c++) {
+      const pc = (rowDef.startMidi + c * 7) % 12;
+      const side = [2, 8].includes(pc) ? 'axis' : [9, 4, 11, 6, 1].includes(pc) ? 'sharp' : 'flat';
+      state.gridNodes.push({
+        id: `g-${r}-${c}`, row: r, col: c, pc,
+        midi: 48 + pc + (r < 2 ? 12 : 0),
+        name: NOTE_NAMES[pc], key: rowDef.keys[c],
+        side, mirrorPc: (4 - pc + 12) % 12,
+        screenX: 0, screenY: 0, z: 0
+      });
+    }
+  });
+}
+
+function buildKeyboardStrip() {
+  const strip = $('keyboardStrip');
+  strip.innerHTML = '';
+  state.nodes.forEach((n) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `key-btn ${n.side}`;
+    btn.dataset.idx = n.index;
+    btn.innerHTML = `<span class="key-note">${n.name}</span><span class="key-shortcut">${n.key.toUpperCase()}</span>`;
+    btn.onpointerdown = (e) => { e.preventDefault(); playNode(n, 0.65, true); };
+    btn.onpointerup = () => releaseHeld();
+    btn.onpointerleave = () => releaseHeld();
+    strip.appendChild(btn);
+  });
+}
+
+function syncKeyboardHighlight() {
+  const btns = $('keyboardStrip').querySelectorAll('.key-btn');
+  btns.forEach((b) => {
+    const idx = Number(b.dataset.idx);
+    const isSel = state.selNode && state.selNode.pc === state.nodes[idx].pc;
+    const isMir = state.showMirror && state.mirNode && state.mirNode.pc === state.nodes[idx].pc && !isSel;
+    b.classList.toggle('active', Boolean(isSel));
+    b.classList.toggle('mirror', Boolean(isMir));
+  });
 }
 
 function applyLang(lang) {
@@ -233,16 +283,17 @@ function playNode(node, vel = 0.65, sustain = false) {
   else if (state.playMode === 'mirror' && mir) notes = mir.midi === node.midi ? [node.midi, node.midi + 7] : [node.midi, mir.midi];
 
   const voices = notes.map((m) => triggerVoice(m, vel, sustain));
-  if (sustain) { releaseHeld(); state.heldVoices.set(node.index, voices); }
+  if (sustain) { releaseHeld(); state.heldVoices.set(node.id, voices); }
 
   state.selNode = node; state.mirNode = mir || null;
-  state.active.set(node.index, Date.now());
-  if (mir && state.showMirror) state.active.set(mir.index, Date.now());
+  state.active.set(node.id, Date.now());
+  if (mir && state.showMirror) state.active.set(mir.id, Date.now());
   updateStatus();
+  syncKeyboardHighlight();
   state.ripples.push({ x: node.screenX, y: node.screenY, r: 10, a: 0.9, c: node.side === 'flat' ? '56,189,248' : '251,191,36' });
 
   if (state.isRecLoop) {
-    notes.forEach((m) => state.curEvents.push({ midi: m, idx: node.index, time: performance.now() - state.loopStart }));
+    notes.forEach((m) => state.curEvents.push({ midi: m, pc: node.pc, time: performance.now() - state.loopStart }));
   }
 }
 
@@ -271,10 +322,10 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-function drawHex(x, y, rad, fill, stroke, lw = 1.4) {
+function drawHex(x, y, rad, fill, stroke, lw = 1.4, rotOffset = -Math.PI / 2) {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i - Math.PI / 2;
+    const a = (Math.PI / 3) * i + rotOffset;
     i === 0 ? ctx.moveTo(x + rad * Math.cos(a), y + rad * Math.sin(a)) : ctx.lineTo(x + rad * Math.cos(a), y + rad * Math.sin(a));
   }
   ctx.closePath();
@@ -299,7 +350,7 @@ function render() {
 
   if (state.view === 'star') {
     const baseR = Math.min(canvas.width, canvas.height) * 0.21;
-    const hexR = Math.max(16, baseR * 0.34);
+    const hexR = Math.max(17, baseR * 0.36);
     drawHex(cx, cy, baseR * 0.72, 'rgba(15,23,42,0.6)', 'rgba(148,163,184,0.35)', 1.5);
 
     state.nodes.forEach((n) => {
@@ -322,7 +373,7 @@ function render() {
     ctx.lineTo(state.nodes[6].screenX, state.nodes[6].screenY + hexR * 1.2);
     ctx.strokeStyle = 'rgba(244,63,94,0.75)'; ctx.lineWidth = 1.6; ctx.stroke();
 
-    if (state.showMirror && state.selNode && state.mirNode && state.selNode.index !== state.mirNode.index) {
+    if (state.showMirror && state.selNode && state.mirNode && state.selNode.pc !== state.mirNode.pc) {
       ctx.beginPath();
       ctx.moveTo(state.selNode.screenX, state.selNode.screenY);
       ctx.lineTo(state.mirNode.screenX, state.mirNode.screenY);
@@ -338,16 +389,40 @@ function render() {
     });
 
     state.nodes.forEach((n) => {
-      const isSel = state.selNode && state.selNode.index === n.index;
-      const isMir = state.showMirror && state.mirNode && state.mirNode.index === n.index && !isSel;
-      const isAct = state.heldVoices.has(n.index) || now - (state.active.get(n.index) || 0) < 480;
+      const isSel = state.selNode && state.selNode.pc === n.pc;
+      const isMir = state.showMirror && state.mirNode && state.mirNode.pc === n.pc && !isSel;
+      const isAct = state.heldVoices.has(n.id) || now - (state.active.get(n.id) || 0) < 480;
       let fill = '#111827', stroke = n.side === 'axis' ? '#f43f5e' : n.side === 'sharp' ? '#fbbf24' : '#38bdf8';
       if (isSel || isAct) fill = n.side === 'flat' ? 'rgba(56,189,248,0.35)' : 'rgba(251,191,36,0.35)';
       else if (isMir) { fill = 'rgba(192,132,252,0.28)'; stroke = '#c084fc'; }
 
       drawHex(n.screenX, n.screenY, hexR, fill, stroke, isSel || isMir ? 2.4 : 1.5);
-      ctx.fillStyle = '#f8fafc'; ctx.font = `700 ${Math.max(12, Math.round(hexR * 0.55))}px system-ui`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n.name, n.screenX, n.screenY);
+      ctx.fillStyle = '#f8fafc'; ctx.font = `700 ${Math.max(11, Math.round(hexR * 0.48))}px system-ui`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n.name, n.screenX, n.screenY - hexR * 0.14);
+      ctx.fillStyle = '#94a3b8'; ctx.font = `${Math.max(9, Math.round(hexR * 0.32))}px system-ui`;
+      ctx.fillText(n.key.toUpperCase(), n.screenX, n.screenY + hexR * 0.34);
+    });
+  } else if (state.view === 'grid') {
+    const hexR = Math.max(16, Math.min((canvas.width - 16) / (9.2 * Math.sqrt(3)), (canvas.height - 16) / 7.8, 42));
+    const hexW = Math.sqrt(3) * hexR, hexH = 1.5 * hexR;
+    const startX = (canvas.width - 8 * hexW) / 2, startY = (canvas.height - 4 * hexH) / 2;
+
+    state.gridNodes.forEach((n) => {
+      n.screenX = startX + (n.col + n.row * 0.5) * hexW;
+      n.screenY = startY + n.row * hexH;
+      const isSel = state.selNode && state.selNode.id === n.id;
+      const isAct = state.heldVoices.has(n.id) || now - (state.active.get(n.id) || 0) < 480;
+      const fill = isSel || isAct ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.55)';
+      const stroke = isSel || isAct ? '#38bdf8' : 'rgba(51,65,85,0.8)';
+      drawHex(n.screenX, n.screenY, hexR * 0.96, fill, stroke, 1.3, -Math.PI / 6);
+
+      ctx.fillStyle = isSel || isAct ? '#38bdf8' : '#e2e8f0';
+      ctx.font = `700 ${Math.max(10, Math.round(hexR * 0.38))}px system-ui`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n.name, n.screenX, n.screenY - hexR * 0.14);
+      ctx.fillStyle = '#94a3b8'; ctx.font = `${Math.max(8, Math.round(hexR * 0.25))}px system-ui`;
+      ctx.fillText(n.key.toUpperCase(), n.screenX, n.screenY + hexR * 0.34);
     });
   } else {
     const R = Math.min(canvas.width, canvas.height) * 0.28, r = R * 0.48;
@@ -367,9 +442,9 @@ function render() {
     }
 
     proj.sort((a, b) => b.n.z - a.n.z).forEach(({ n, sc }) => {
-      const isSel = state.selNode && state.selNode.index === n.index;
-      const isMir = state.showMirror && state.mirNode && state.mirNode.index === n.index && !isSel;
-      const isAct = now - (state.active.get(n.index) || 0) < 480;
+      const isSel = state.selNode && state.selNode.pc === n.pc;
+      const isMir = state.showMirror && state.mirNode && state.mirNode.pc === n.pc && !isSel;
+      const isAct = now - (state.active.get(n.id) || 0) < 480;
       ctx.beginPath(); ctx.arc(n.screenX, n.screenY, 22 * sc, 0, Math.PI * 2);
       ctx.fillStyle = isSel || isAct ? '#0284c7' : isMir ? '#7e22ce' : '#1e293b'; ctx.fill();
       ctx.lineWidth = isSel || isMir ? 2.4 : 1.5;
@@ -381,10 +456,14 @@ function render() {
   requestAnimationFrame(render);
 }
 
+function getActiveList() {
+  return state.view === 'grid' ? state.gridNodes : state.nodes;
+}
+
 function closestNode(x, y) {
   const rect = canvas.getBoundingClientRect();
   let best = null, minD = 38;
-  state.nodes.forEach((n) => {
+  getActiveList().forEach((n) => {
     const d = Math.hypot(n.screenX - (x - rect.left), n.screenY - (y - rect.top));
     if (d < minD) { minD = d; best = n; }
   });
@@ -394,7 +473,7 @@ function closestNode(x, y) {
 canvas.onpointerdown = (e) => {
   state.isDown = true; state.lastMouse = { x: e.clientX, y: e.clientY };
   const n = closestNode(e.clientX, e.clientY);
-  if (n) { state.heldIdx = n.index; playNode(n, 0.65, true); }
+  if (n) { state.heldId = n.id; playNode(n, 0.65, true); }
 };
 
 window.onpointermove = (e) => {
@@ -404,16 +483,27 @@ window.onpointermove = (e) => {
     state.rotX += (e.clientY - state.lastMouse.y) * state.rotSens;
   } else {
     const n = closestNode(e.clientX, e.clientY);
-    if (n && n.index !== state.heldIdx) { state.heldIdx = n.index; playNode(n, 0.62, true); }
+    if (n && n.id !== state.heldId) { state.heldId = n.id; playNode(n, 0.62, true); }
   }
   state.lastMouse = { x: e.clientX, y: e.clientY };
 };
 
-window.onpointerup = () => { if (state.isDown) { state.isDown = false; state.heldIdx = null; releaseHeld(); } };
-window.onkeydown = (e) => { if (!e.repeat) { const n = state.nodes.find((x) => x.key === e.key.toLowerCase()); if (n) playNode(n, 0.65, false); } };
+window.onpointerup = () => { if (state.isDown) { state.isDown = false; state.heldId = null; releaseHeld(); } };
+window.onkeydown = (e) => {
+  if (!e.repeat) {
+    const n = getActiveList().find((x) => x.key === e.key.toLowerCase());
+    if (n) playNode(n, 0.65, false);
+  }
+};
 
-$('btnViewStar').onclick = (e) => { state.view = 'star'; e.target.classList.add('active'); $('btnView3D').classList.remove('active'); };
-$('btnView3D').onclick = (e) => { state.view = '3d'; e.target.classList.add('active'); $('btnViewStar').classList.remove('active'); };
+function setView(v, btnId) {
+  state.view = v;
+  ['btnViewStar', 'btnViewGrid', 'btnView3D'].forEach((id) => $(id).classList.toggle('active', id === btnId));
+}
+$('btnViewStar').onclick = () => setView('star', 'btnViewStar');
+$('btnViewGrid').onclick = () => setView('grid', 'btnViewGrid');
+$('btnView3D').onclick = () => setView('3d', 'btnView3D');
+
 $('playModeSelect').onchange = (e) => state.playMode = e.target.value;
 $('showLinesToggle').onchange = (e) => state.showLines = e.target.checked;
 $('showMirrorToggle').onchange = (e) => state.showMirror = e.target.checked;
@@ -480,7 +570,12 @@ $('btnPlayLoop').onclick = () => {
   }
   state.isPlayingLoops = true; $('btnPlayLoop').textContent = I18N[state.lang].btnStopLoop;
   state.tracks.forEach((tr) => {
-    const run = () => !tr.muted && tr.events.forEach((ev) => setTimeout(() => state.isPlayingLoops && !tr.muted && playNode(state.nodes[ev.idx], 0.55, false), ev.time));
+    const run = () => !tr.muted && tr.events.forEach((ev) => setTimeout(() => {
+      if (state.isPlayingLoops && !tr.muted) {
+        const n = state.nodes.find((x) => x.pc === ev.pc);
+        if (n) playNode(n, 0.55, false);
+      }
+    }, ev.time));
     run(); state.loopTimers.push(setInterval(run, tr.dur));
   });
 };
@@ -505,19 +600,49 @@ $('btnRecWav').onclick = (e) => {
   }
 };
 
+function encodeVlq(val) {
+  let buf = val & 0x7f;
+  const out = [];
+  while ((val >>= 7)) {
+    buf = (buf << 8) | ((val & 0x7f) | 0x80);
+  }
+  while (true) {
+    out.push(buf & 0xff);
+    if (buf & 0x80) buf >>= 8;
+    else break;
+  }
+  return out;
+}
+
 $('btnExportMidi').onclick = () => {
   const evs = state.tracks.flatMap((t) => t.events).sort((a, b) => a.time - b.time);
   if (!evs.length) return;
-  const vlq = (v) => { let b = v & 0x7f, o = []; while ((v >>= 7)) { b <<= 8; b |= (v & 0x7f) | 0x80; } while (true) { o.push(b & 0xff); if (b & 0x80) b >>= 8; else break; } return o; };
-  const td = []; let last = 0;
-  evs.forEach((ev) => { const t = Math.round((ev.time / 1000) * 192); td.push(...vlq(Math.max(0, t - last)), 0x90, ev.midi, 0x50, ...vlq(96), 0x80, ev.midi, 0x00); last = t; });
+  const td = [];
+  let last = 0;
+  evs.forEach((ev) => {
+    const t = Math.round((ev.time / 1000) * 192);
+    const dt = Math.max(0, t - last);
+    td.push(...encodeVlq(dt), 0x90, ev.midi, 0x50, ...encodeVlq(96), 0x80, ev.midi, 0x00);
+    last = t;
+  });
   td.push(0x00, 0xff, 0x2f, 0x00);
-  const bytes = [0x4d,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,0x60,0x4d,0x54,0x72,0x6b,(td.length>>24)&255,(td.length>>16)&255,(td.length>>8)&255,td.length&255,...td];
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/midi' }));
-  a.download = 'torus-tonnetz-star.mid'; a.click();
+  const len = td.length;
+  const bytes = [
+    0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60,
+    0x4d, 0x54, 0x72, 0x6b, (len >> 24) & 255, (len >> 16) & 255, (len >> 8) & 255, len & 255,
+    ...td
+  ];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/midi' }));
+  a.download = 'torus-tonnetz-star.mid';
+  a.click();
 };
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
 buildNodes();
+buildKeyboardStrip();
 resize();
 render();
