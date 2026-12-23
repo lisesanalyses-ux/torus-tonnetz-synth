@@ -22,8 +22,8 @@ const STRIPES = {
 };
 
 const state = {
-  view: '2d', instrument: 'harp', playMode: 'single', scale: 'chromatic',
-  tuning: 432, bpm: 64, reverb: 0.55, arpeggiator: false,
+  view: '2d', instrument: 'harmonic', playMode: 'single', scale: 'chromatic',
+  tuning: 432, bpm: 62, reverb: 0.6, arpeggiator: false, aumLevel: 0.45,
   rotX: 0.55, rotY: 0.35, rotSens: 0.0084, isDragging: false, dragMoved: false,
   lastMouse: { x: 0, y: 0 }, activeNodes: new Map(), activePcs: new Map(),
   ripples: [], nodes: [], triangles: [], melodyTimer: null,
@@ -32,7 +32,7 @@ const state = {
   mediaRecorder: null, wavChunks: [], sleepTimer: null
 };
 
-let audioCtx, masterGain, reverbNode, reverbGain, destStream, droneOsc, droneGain;
+let audioCtx, masterGain, reverbNode, reverbGain, destStream, aumNodes = null;
 const ambientNodes = {};
 const $ = (id) => document.getElementById(id);
 const getMirrorPc = (pc) => (4 - pc + 12) % 12;
@@ -42,9 +42,9 @@ function initAudio() {
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   masterGain = audioCtx.createGain();
-  masterGain.gain.value = 0.75;
+  masterGain.gain.value = 0.78;
 
-  const rate = audioCtx.sampleRate, len = rate * 2.5;
+  const rate = audioCtx.sampleRate, len = rate * 2.6;
   const imp = audioCtx.createBuffer(2, len, rate);
   for (let c = 0; c < 2; c++) {
     const d = imp.getChannelData(c);
@@ -82,6 +82,66 @@ function initAudio() {
   });
 }
 
+// Vokální syntezátor slabiky Óm / Aum (základní rezonance 136,1 Hz s formantovou modulací A-U-M)
+function startAumDrone() {
+  initAudio();
+  if (aumNodes) return;
+  const now = audioCtx.currentTime;
+  const baseFreq = 136.1 * (state.tuning / 432);
+
+  const oFund = audioCtx.createOscillator();
+  const oFifth = audioCtx.createOscillator();
+  const oOct = audioCtx.createOscillator();
+  const lfo = audioCtx.createOscillator();
+  const lfoGain = audioCtx.createGain();
+
+  oFund.type = 'sine';
+  oFifth.type = 'triangle';
+  oOct.type = 'sine';
+  oFund.frequency.setValueAtTime(baseFreq, now);
+  oFifth.frequency.setValueAtTime(baseFreq * 1.498, now); // cista kvinta
+  oOct.frequency.setValueAtTime(baseFreq * 2, now);
+
+  // Plynuly formantovy filtr pro prechod A -> U -> M
+  const formant = audioCtx.createBiquadFilter();
+  formant.type = 'bandpass';
+  formant.frequency.setValueAtTime(420, now);
+  formant.Q.value = 2.4;
+
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(0.11, now); // pomaly meditační dechovy cyklus (~9 s)
+  lfoGain.gain.setValueAtTime(240, now);
+  lfo.connect(lfoGain);
+  lfoGain.connect(formant.frequency);
+
+  const gFund = audioCtx.createGain(); gFund.gain.value = 0.55;
+  const gFifth = audioCtx.createGain(); gFifth.gain.value = 0.22;
+  const gOct = audioCtx.createGain(); gOct.gain.value = 0.18;
+  const aumMaster = audioCtx.createGain();
+  aumMaster.gain.setValueAtTime(0.001, now);
+  aumMaster.gain.linearRampToValueAtTime(state.aumLevel * 0.35, now + 1.5);
+
+  oFund.connect(gFund); gFund.connect(aumMaster);
+  oFifth.connect(gFifth); gFifth.connect(formant);
+  oOct.connect(gOct); gOct.connect(formant);
+  formant.connect(aumMaster);
+  aumMaster.connect(masterGain);
+
+  [oFund, oFifth, oOct, lfo].forEach((o) => o.start(now));
+  aumNodes = { oscs: [oFund, oFifth, oOct, lfo], gain: aumMaster, baseOscs: [oFund, oFifth, oOct] };
+}
+
+function stopAumDrone() {
+  if (!aumNodes || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const { oscs, gain } = aumNodes;
+  gain.gain.setValueAtTime(Math.max(0.001, gain.gain.value), now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+  oscs.forEach((o) => { try { o.stop(now + 1.3); } catch (e) {} });
+  aumNodes = null;
+}
+
+// Hraní tónu podle Eulerova Tonnetzu a Research Labu (harmonické alikvoty + čistý souzvuk v síti)
 function triggerSingleVoice(midi, vel = 0.65, isSub = false) {
   initAudio();
   if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -94,13 +154,42 @@ function triggerSingleVoice(midi, vel = 0.65, isSub = false) {
   const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
   osc.frequency.setValueAtTime(freq, now);
 
-  if (state.instrument === 'harp') {
+  if (state.instrument === 'harmonic') {
+    // Harmonicka rezonance Tonnetz uzlu: zakladni ton + jemna alikvotni oktava a kvinta
+    osc.type = 'sine';
+    const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+    const o3 = audioCtx.createOscillator(), g3 = audioCtx.createGain();
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(freq * 3.5, now);
+    flt.frequency.exponentialRampToValueAtTime(freq * 1.15, now + 2.6);
+
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(freq * 2, now);
+    g2.gain.setValueAtTime(vel * 0.16, now);
+    g2.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+
+    o3.type = 'sine'; o3.frequency.setValueAtTime(freq * 1.498, now);
+    g3.gain.setValueAtTime(vel * 0.08, now);
+    g3.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vel * 0.44, now + 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.0);
+
+    osc.connect(flt);
+    o2.connect(g2); g2.connect(flt);
+    o3.connect(g3); g3.connect(flt);
+    flt.connect(gain); gain.connect(masterGain);
+
+    osc.start(now); o2.start(now); o3.start(now);
+    osc.stop(now + 3.1); o2.stop(now + 3.1); o3.stop(now + 3.1);
+  } else if (state.instrument === 'harp') {
     osc.type = 'triangle';
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.exponentialRampToValueAtTime(vel * 0.48, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
     osc.connect(gain); gain.connect(masterGain);
-    osc.start(now); osc.stop(now + 2.5);
+    osc.start(now); osc.stop(now + 2.6);
   } else if (state.instrument === 'bowl') {
     osc.type = 'sine';
     const ov = audioCtx.createOscillator(), og = audioCtx.createGain();
@@ -132,7 +221,7 @@ function triggerSingleVoice(midi, vel = 0.65, isSub = false) {
 
 function detectChord(now) {
   for (const t of state.triangles) {
-    if (t.nodes.every((x) => now - (state.activeNodes.get(x.id) || 0) < 2700)) {
+    if (t.nodes.every((x) => now - (state.activeNodes.get(x.id) || 0) < 2800)) {
       return t.type === 'major'
         ? `${t.nodes[0].name} dur (${t.nodes[0].name}–${t.nodes[1].name}–${t.nodes[2].name})`
         : `${t.nodes[0].name.toLowerCase()} moll (${t.nodes[0].name}–${t.nodes[2].name}–${t.nodes[1].name})`;
@@ -222,7 +311,7 @@ function drawHexagon(x, y, rad, fill, stroke, lw = 1.5) {
   ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke();
 }
 
-const isNodeLit = (n, now) => now - (state.activeNodes.get(n.id) || 0) < 2700;
+const isNodeLit = (n, now) => now - (state.activeNodes.get(n.id) || 0) < 2800;
 
 function render() {
   const wrap = canvas.parentElement;
@@ -231,7 +320,7 @@ function render() {
   const now = Date.now(), allowed = SCALES[state.scale], cx = canvas.width / 2, cy = canvas.height / 2;
 
   document.querySelectorAll('.piano-key').forEach((k) => {
-    k.classList.toggle('lit', now - (state.activePcs.get(Number(k.dataset.pc)) || 0) < 2700);
+    k.classList.toggle('lit', now - (state.activePcs.get(Number(k.dataset.pc)) || 0) < 2800);
   });
 
   if (state.view === '2d') {
@@ -355,15 +444,22 @@ $('playModeSelect').onchange = (e) => state.playMode = e.target.value;
 $('scaleSelect').onchange = (e) => state.scale = e.target.value;
 $('reverbSlider').oninput = (e) => { state.reverb = e.target.value / 100; $('reverbVal').textContent = `${e.target.value} %`; if (reverbGain) reverbGain.gain.value = state.reverb; };
 $('arpToggle').onchange = (e) => state.arpeggiator = e.target.checked;
-$('tuningSelect').onchange = (e) => { state.tuning = Number(e.target.value); if (droneOsc) droneOsc.frequency.value = midiToFreq(38); };
 
-$('droneToggle').onchange = (e) => {
-  initAudio();
-  if (e.target.checked) {
-    droneOsc = audioCtx.createOscillator(); droneGain = audioCtx.createGain();
-    droneOsc.type = 'sine'; droneOsc.frequency.value = midiToFreq(38); droneGain.gain.value = 0.14;
-    droneOsc.connect(droneGain); droneGain.connect(masterGain); droneOsc.start();
-  } else if (droneOsc) { droneOsc.stop(); droneOsc = null; }
+$('tuningSelect').onchange = (e) => {
+  state.tuning = Number(e.target.value);
+  if (aumNodes) {
+    const f = 136.1 * (state.tuning / 432);
+    aumNodes.baseOscs[0].frequency.value = f;
+    aumNodes.baseOscs[1].frequency.value = f * 1.498;
+    aumNodes.baseOscs[2].frequency.value = f * 2;
+  }
+};
+
+$('aumToggle').onchange = (e) => e.target.checked ? startAumDrone() : stopAumDrone();
+$('aumSlider').oninput = (e) => {
+  state.aumLevel = e.target.value / 100;
+  $('aumVal').textContent = `${e.target.value} %`;
+  if (aumNodes && audioCtx) aumNodes.gain.gain.setTargetAtTime(state.aumLevel * 0.35, audioCtx.currentTime, 0.1);
 };
 
 ['rain', 'sea', 'fire'].forEach((type) => {
@@ -452,7 +548,7 @@ $('btnRecWav').onclick = (e) => {
   if (!state.isRecordingWav) {
     state.wavChunks = []; state.mediaRecorder = new MediaRecorder(destStream.stream);
     state.mediaRecorder.ondataavailable = (ev) => state.wavChunks.push(ev.data);
-    state.mediaRecorder.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(state.wavChunks, { type: 'audio/wav' })); a.download = 'tonnetz-sacred-music.wav'; a.click(); };
+    state.mediaRecorder.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(state.wavChunks, { type: 'audio/wav' })); a.download = 'tonnetz-aum-432hz.wav'; a.click(); };
     state.mediaRecorder.start(); state.isRecordingWav = true; e.target.textContent = '■ Uložit WAV'; e.target.classList.add('recording');
   } else { state.mediaRecorder.stop(); state.isRecordingWav = false; e.target.textContent = '● Záznam WAV'; e.target.classList.remove('recording'); }
 };
@@ -472,7 +568,7 @@ $('btnExportMidi').onclick = () => {
   td.push(0x00, 0xff, 0x2f, 0x00);
   const len = td.length;
   const bytes = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60, 0x4d, 0x54, 0x72, 0x6b, (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff, ...td];
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/midi' })); a.download = 'tonnetz-sacred-music.mid'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/midi' })); a.download = 'tonnetz-aum.mid'; a.click();
 };
 
 buildGrid();
