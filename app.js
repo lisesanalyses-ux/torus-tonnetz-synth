@@ -29,7 +29,7 @@ const PATTERN_HEXES = [
 ];
 
 const state = {
-  view: 'star',
+  view: '2d',
   instrument: 'harp',
   playMode: 'single',
   tuning: 432,
