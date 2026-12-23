@@ -37,7 +37,24 @@ body {
 
 .view-switch {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.midi-badge {
+  font-size: 0.75rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #94a3b8;
+}
+
+.midi-badge.connected {
+  background: #064e3b;
+  border-color: #10b981;
+  color: #6ee7b7;
 }
 
 .layout {
@@ -56,11 +73,68 @@ body {
 .canvas-panel {
   position: relative;
   background: radial-gradient(circle at center, #131c31 0%, #090d16 100%);
-  min-height: 460px;
+  min-height: 480px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.legend-bar {
+  position: absolute;
+  top: 0.75rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.legend-items {
+  display: flex;
+  gap: 0.9rem;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.legend-items span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot.active {
+  background: #38bdf8;
+}
+
+.dot.major {
+  background: #fbbf24;
+}
+
+.dot.minor {
+  background: #a78bfa;
+}
+
+.chord-status {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.75);
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #1e293b;
 }
 
 #stage {
@@ -135,17 +209,12 @@ select, input[type="range"] {
   font-size: 0.82rem;
 }
 
-.inline-group {
-  display: flex;
-  gap: 0.4rem;
-}
-
 .btn {
   background: #334155;
   color: #f8fafc;
   border: 1px solid #475569;
   border-radius: 6px;
-  padding: 0.4rem 0.7rem;
+  padding: 0.45rem 0.7rem;
   font-size: 0.8rem;
   cursor: pointer;
   transition: background 0.15s;
@@ -189,7 +258,7 @@ select, input[type="range"] {
 
 .export-grid {
   grid-template-columns: repeat(2, 1fr);
-  margin-top: 0.6rem;
+  margin-top: 0.4rem;
 }
 
 .tracks-list {
