@@ -1,10 +1,4 @@
-window.onerror = (msg) => {
-  const el = document.getElementById('chordStatus');
-  if (el) el.textContent = 'Chyba: ' + msg;
-};
-
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
-const BLACK = [1, 3, 6, 8, 10];
 const ROWS = [
   { start: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] },
   { start: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] },
@@ -14,16 +8,14 @@ const ROWS = [
 ];
 
 const state = {
-  lang: 'cs', view: '2d', inst: 'harp', mode: 'single',
+  view: '2d', inst: 'harp', mode: 'single',
   tuning: 432, bpm: 68, rev: 0.6,
   rotX: 0.55, rotY: 0.35, down: false, last: { x: 0, y: 0 },
   nodes: [], tris: [], actNodes: new Map(), actPcs: new Map(),
-  held: [], ripples: [], timer: null,
-  recLoop: false, loopStart: 0, curEvs: [], tracks: [], loopTimers: [], playingLoops: false,
-  recWav: false, recorder: null, chunks: []
+  held: [], ripples: [], timer: null
 };
 
-let ctxAudio, master, comp, revNode, revGain, streamDest;
+let ctxAudio, master, comp, revNode, revGain;
 const $ = (id) => document.getElementById(id);
 
 function initGrid() {
@@ -49,22 +41,17 @@ function initGrid() {
   }
 }
 
-function initPiano() {
-  const kb = $('pianoKeyboard');
-  if (!kb) return;
-  kb.innerHTML = '';
-  for (let pc = 0; pc < 12; pc++) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `piano-key ${BLACK.includes(pc) ? 'black' : 'white'}`;
-    b.dataset.pc = pc;
-    const m = state.nodes.find((x) => x.r === 2 && x.pc === pc) || state.nodes.find((x) => x.pc === pc);
-    b.innerHTML = `<span class="piano-key-name">${NOTES[pc]}</span><span class="piano-key-hint">${m ? m.key.toUpperCase() : ''}</span>`;
-    b.onpointerdown = (e) => { e.preventDefault(); if (m) triggerNode(m, true); };
-    b.onpointerup = () => stopHeld();
-    b.onpointerleave = () => stopHeld();
-    kb.appendChild(b);
-  }
+function bindPianoKeys() {
+  document.querySelectorAll('.piano-key').forEach((btn) => {
+    const pc = Number(btn.dataset.pc);
+    const match = state.nodes.find((x) => x.r === 2 && x.pc === pc) || state.nodes.find((x) => x.pc === pc);
+    btn.onpointerdown = (e) => {
+      e.preventDefault();
+      if (match) triggerNode(match, true);
+    };
+    btn.onpointerup = () => stopHeld();
+    btn.onpointerleave = () => stopHeld();
+  });
 }
 
 function bootAudio() {
@@ -83,13 +70,11 @@ function bootAudio() {
   revNode.buffer = imp;
   revGain = ctxAudio.createGain();
   revGain.gain.value = state.rev;
-  streamDest = ctxAudio.createMediaStreamDestination();
   master.connect(comp);
   master.connect(revNode);
   revNode.connect(revGain);
   revGain.connect(comp);
   comp.connect(ctxAudio.destination);
-  comp.connect(streamDest);
 }
 
 function playTone(midi, sustain = false) {
@@ -150,7 +135,6 @@ function activate(list, label = null, sustain = false) {
     state.ripples.push({ x: n.sx, y: n.sy, r: 8, a: 0.9 });
     const v = playTone(n.midi, sustain);
     if (sustain) state.held.push(v);
-    if (state.recLoop) state.curEvs.push({ midi: n.midi, id: n.id, time: performance.now() - state.loopStart });
   });
   $('chordStatus').textContent = label || (list.length === 1 ? `${list[0].name} (${list[0].oct})` : list.map((x) => x.name).join('–'));
 }
@@ -193,7 +177,7 @@ function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const now = Date.now(), cx = canvas.width / 2, cy = canvas.height / 2;
 
-  $('pianoKeyboard').querySelectorAll('.piano-key').forEach((k) => {
+  document.querySelectorAll('.piano-key').forEach((k) => {
     k.classList.toggle('lit', now - (state.actPcs.get(Number(k.dataset.pc)) || 0) < 650);
   });
 
@@ -324,6 +308,6 @@ $('btnPlayMelody').onclick = () => { if (!state.timer) { mIdx = 0; startMel(); }
 $('btnStopMelody').onclick = () => { clearInterval(state.timer); state.timer = null; };
 
 initGrid();
-initPiano();
+bindPianoKeys();
 resize();
 render();
