@@ -1,20 +1,39 @@
-const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'As', 'A', 'B', 'H'];
 
-// Presne rozlozeni 5 rad po 7 tonech z vaseho videa
 const ROWS = [
-  { start: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] }, // A, E, H, F#, C#, G#, D#
-  { start: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] }, // C#, G#, D#, B, F, C, G
-  { start: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] }, // F, C, G, D, A, E, H
-  { start: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] }, // A, E, H, F#, C#, G#, D#
-  { start: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }  // C#, G#, D#, B, F, C, G
+  { start: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] },
+  { start: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] },
+  { start: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] },
+  { start: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] },
+  { start: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }
+];
+
+// Kompletni sestiuhlenikova mozaika "La Estrella de Aureo" kolem prazdneho stredu (q=0, r=0)
+// Axiální souřadnice (q, r) v šestiúhelníkové síti:
+const PATTERN_HEXES = [
+  // Vnitřní prstenec 6 šestiúhelníků (vzdálenost 1 od středu)
+  { q: 0,  r: -1, pc: 2,  name: 'D',  midi: 62, side: 'axis' },
+  { q: 1,  r: -1, pc: 4,  name: 'E',  midi: 64, side: 'sharp' },
+  { q: 1,  r: 0,  pc: 6,  name: 'F#', midi: 66, side: 'sharp' },
+  { q: 0,  r: 1,  pc: 8,  name: 'As', midi: 56, side: 'axis' },
+  { q: -1, r: 1,  pc: 10, name: 'B',  midi: 58, side: 'flat' },
+  { q: -1, r: 0,  pc: 0,  name: 'C',  midi: 60, side: 'flat' },
+
+  // Vnějších 6 cípů šesticípé hvězdy (vzdálenost 2 od středu)
+  { q: 1,  r: -2, pc: 9,  name: 'A',  midi: 57, side: 'sharp' },
+  { q: 2,  r: -1, pc: 11, name: 'H',  midi: 59, side: 'sharp' },
+  { q: 1,  r: 1,  pc: 1,  name: 'C#', midi: 61, side: 'sharp' },
+  { q: -1, r: 2,  pc: 3,  name: 'D#', midi: 63, side: 'flat' },
+  { q: -2, r: 1,  pc: 5,  name: 'F',  midi: 65, side: 'flat' },
+  { q: -1, r: -1, pc: 7,  name: 'G',  midi: 67, side: 'flat' }
 ];
 
 const state = {
-  view: '2d',
+  view: 'star',
   instrument: 'harp',
   playMode: 'single',
   tuning: 432,
-  bpm: 66,
+  bpm: 64,
   reverb: 0.6,
   rotX: 0.55,
   rotY: 0.35,
@@ -23,7 +42,8 @@ const state = {
   lastMouse: { x: 0, y: 0 },
   nodes: [],
   triangles: [],
-  litUntil: new Map(), // id -> cas do kdy uzel sviti (plynule pohasina jako na videu)
+  starCoords: [],
+  litUntil: new Map(),
   pcLitUntil: new Map(),
   melodyTimer: null
 };
@@ -31,6 +51,7 @@ const state = {
 let audioCtx, masterGain, reverbNode, reverbGain, aumNodes = null;
 const $ = (id) => document.getElementById(id);
 const midiToFreq = (m) => state.tuning * Math.pow(2, (m - 69) / 12);
+const getMirrorPc = (pc) => (4 - pc + 12) % 12;
 
 function initAudio() {
   if (audioCtx) return;
@@ -134,19 +155,7 @@ function buildGrid() {
     for (let c = 0; c < 7; c++) {
       const pc = (rd.start + c * 7) % 12;
       const oct = r === 1 || r === 4 ? 3 : 4;
-      const node = {
-        id: `${r}-${c}`,
-        row: r,
-        col: c,
-        pc,
-        octave: oct,
-        midi: oct * 12 + pc,
-        name: NOTES[pc],
-        keyLabel: rd.keys[c].toUpperCase(),
-        screenX: 0,
-        screenY: 0,
-        z: 0
-      };
+      const node = { id: `${r}-${c}`, row: r, col: c, pc, octave: oct, midi: oct * 12 + pc, name: NOTES[pc], keyLabel: rd.keys[c].toUpperCase(), screenX: 0, screenY: 0, z: 0 };
       state.nodes.push(node);
       rowArr.push(node);
     }
@@ -172,8 +181,12 @@ function bindPianoKeys() {
 
 function getLitAlpha(nodeId, now) {
   const until = state.litUntil.get(nodeId) || 0;
-  if (until <= now) return 0;
-  return Math.min(1, (until - now) / 1400);
+  return until <= now ? 0 : Math.min(1, (until - now) / 1400);
+}
+
+function getPcAlpha(pc, now) {
+  const until = state.pcLitUntil.get(pc) || 0;
+  return until <= now ? 0 : Math.min(1, (until - now) / 1400);
 }
 
 function detectChord(now) {
@@ -187,13 +200,10 @@ function detectChord(now) {
   return null;
 }
 
-function activateNodes(nodeList, customLabel = null, holdMs = 1500) {
+function activateNodes(nodeList, customLabel = null, holdMs = 1600) {
   const now = Date.now();
   nodeList.forEach((n) => {
-    // Rozsvitime vybrany uzel i jeho oktavove dvojice v siti, presne jako na videu
-    state.nodes.filter((x) => x.pc === n.pc).forEach((samePcNode) => {
-      state.litUntil.set(samePcNode.id, now + holdMs);
-    });
+    state.nodes.filter((x) => x.pc === n.pc).forEach((same) => state.litUntil.set(same.id, now + holdMs));
     state.pcLitUntil.set(n.pc, now + holdMs);
     playTone(n.midi, 0.62);
   });
@@ -202,13 +212,18 @@ function activateNodes(nodeList, customLabel = null, holdMs = 1500) {
     $('chordStatus').textContent = customLabel;
   } else {
     const chord = detectChord(now);
-    $('chordStatus').textContent = chord || (nodeList.length === 1 ? `${nodeList[0].name} (${nodeList[0].octave})` : nodeList.map((x) => x.name).join('–'));
+    const mirName = NOTES[getMirrorPc(nodeList[0].pc)];
+    $('chordStatus').textContent = chord || (nodeList.length === 1 ? `${nodeList[0].name} (${nodeList[0].octave}) ↔ Zrcadlo D–As: ${mirName}` : nodeList.map((x) => x.name).join('–'));
   }
 }
 
 function playNode(node) {
   if (!node) return;
-  if (state.playMode === 'major' || state.playMode === 'minor') {
+  if (state.playMode === 'mirror') {
+    const mirPc = getMirrorPc(node.pc);
+    const mir = state.nodes.find((x) => x.row === node.row && x.pc === mirPc) || state.nodes.find((x) => x.pc === mirPc);
+    if (mir && mir.id !== node.id) return activateNodes([node, mir], null, 1800);
+  } else if (state.playMode === 'major' || state.playMode === 'minor') {
     const tri = state.triangles.find((t) => t.type === state.playMode && t.nodes[0].id === node.id)
              || state.triangles.find((t) => t.type === state.playMode && t.nodes.some((x) => x.id === node.id));
     if (tri) return activateNodes(tri.nodes, null, 1800);
@@ -223,7 +238,19 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-function drawHexagon(x, y, rad, fill, stroke, lw = 1.2) {
+// Sestiuhlenik se spickou nahoru (pointy-top), aby do sebe bunky presne zapadaly jako v Patternu
+function drawPointyHex(x, y, rad, fill, stroke, lw = 1.4) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    i === 0 ? ctx.moveTo(x + rad * Math.cos(a), y + rad * Math.sin(a)) : ctx.lineTo(x + rad * Math.cos(a), y + rad * Math.sin(a));
+  }
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke();
+}
+
+function drawFlatHex(x, y, rad, fill, stroke, lw = 1.2) {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI / 3) * i - Math.PI / 6;
@@ -241,11 +268,81 @@ function render() {
   const now = Date.now(), cx = canvas.width / 2, cy = canvas.height / 2;
 
   document.querySelectorAll('.piano-key').forEach((k) => {
-    const until = state.pcLitUntil.get(Number(k.dataset.pc)) || 0;
-    k.classList.toggle('lit', until > now);
+    k.classList.toggle('lit', (state.pcLitUntil.get(Number(k.dataset.pc)) || 0) > now);
   });
 
-  if (state.view === '2d') {
+  if (state.view === 'star') {
+    // KOMPLETNI SESTIUHELNIKOVY PATTERN (La Estrella de Aureo)
+    const hexR = Math.max(20, Math.min(canvas.width, canvas.height) * 0.088);
+    const axialToPixel = (q, r) => ({
+      x: cx + hexR * Math.sqrt(3) * (q + r / 2),
+      y: cy + hexR * 1.5 * r
+    });
+
+    // 1. Prazdny stredovy sestiuhlenik (q=0, r=0)
+    drawPointyHex(cx, cy, hexR, 'rgba(15, 23, 42, 0.85)', 'rgba(148, 163, 184, 0.55)', 1.8);
+
+    // 2. Vsech 12 propojenych sestiuhleniku tvoricich sesticípou hvezdu
+    state.starCoords = PATTERN_HEXES.map((item) => {
+      const pt = axialToPixel(item.q, item.r);
+      return { ...item, x: pt.x, y: pt.y };
+    });
+
+    state.starCoords.forEach((pt) => {
+      const alpha = getPcAlpha(pt.pc, now);
+      const baseFill = pt.side === 'axis'
+        ? 'rgba(244, 63, 94, 0.14)'
+        : pt.side === 'sharp'
+        ? 'rgba(251, 191, 36, 0.10)'
+        : 'rgba(56, 189, 248, 0.10)';
+      const baseStroke = pt.side === 'axis' ? '#f43f5e' : pt.side === 'sharp' ? '#fbbf24' : '#38bdf8';
+      const fill = alpha > 0 ? `rgba(56, 189, 248, ${(0.55 * alpha).toFixed(2)})` : baseFill;
+      drawPointyHex(pt.x, pt.y, hexR, fill, alpha > 0.2 ? '#ffffff' : baseStroke, alpha > 0.2 ? 2.4 : 1.6);
+    });
+
+    // 3. Dva velke protínající se trojúhelníky hexagramu (zlatý kvintový a modrý kvartový)
+    const getTip = (pc) => state.starCoords.find((p) => p.pc === pc);
+    const drawBigTriangle = (pcs, strokeColor, fillColor) => {
+      const pts = pcs.map(getTip).filter(Boolean);
+      if (pts.length !== 3) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    };
+
+    // Trojuhelnik 1: A - C# - F (zlata harmonie)
+    drawBigTriangle([9, 1, 5], 'rgba(251, 191, 36, 0.85)', 'rgba(251, 191, 36, 0.08)');
+    // Trojuhelnik 2: H - D# - G (modra/fialova harmonie)
+    drawBigTriangle([11, 3, 7], 'rgba(167, 139, 250, 0.85)', 'rgba(167, 139, 250, 0.08)');
+
+    // 4. Svisla zrcadlova osa D – As
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - hexR * 3.2);
+    ctx.lineTo(cx, cy + hexR * 3.2);
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+
+    // 5. Nazvy vsech 12 tonu uprostred sestiuhleniku
+    state.starCoords.forEach((pt) => {
+      const alpha = getPcAlpha(pt.pc, now);
+      ctx.fillStyle = alpha > 0.2 ? '#ffffff' : '#f8fafc';
+      ctx.font = `700 ${Math.max(12, Math.round(hexR * 0.44))}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pt.name, pt.x, pt.y);
+    });
+  } else if (state.view === '2d') {
     const hexR = Math.max(18, Math.min((canvas.width - 16) / (9.2 * Math.sqrt(3)), (canvas.height - 16) / 7.8, 44));
     const hexW = Math.sqrt(3) * hexR, hexH = 1.5 * hexR;
     const startX = (canvas.width - 8 * hexW) / 2, startY = (canvas.height - 4 * hexH) / 2;
@@ -256,56 +353,32 @@ function render() {
       n.z = 0;
     });
 
-    // 1. Sestiuhlenikove bunky (modre rozsviceni s plynulym pohasinanim jako na videu)
     state.nodes.forEach((n) => {
       const alpha = getLitAlpha(n.id, now);
       const fill = alpha > 0 ? `rgba(56, 189, 248, ${(0.42 * alpha).toFixed(2)})` : 'rgba(15, 23, 42, 0.55)';
       const stroke = alpha > 0 ? `rgba(125, 211, 252, ${(0.35 + 0.65 * alpha).toFixed(2)})` : 'rgba(51, 65, 85, 0.85)';
-      drawHexagon(n.screenX, n.screenY, hexR, fill, stroke, alpha > 0 ? 1.8 : 1.15);
+      drawFlatHex(n.screenX, n.screenY, hexR, fill, stroke, alpha > 0 ? 1.8 : 1.15);
     });
 
-    // 2. Zlate (durove) a fialove (mollove) trojuhelniky a krouzky
     state.triangles.forEach((tri) => {
       const [p0, p1, p2] = tri.nodes;
       const minAlpha = Math.min(getLitAlpha(p0.id, now), getLitAlpha(p1.id, now), getLitAlpha(p2.id, now));
-
       if (minAlpha > 0.25) {
-        ctx.beginPath();
-        ctx.moveTo(p0.screenX, p0.screenY);
-        ctx.lineTo(p1.screenX, p1.screenY);
-        ctx.lineTo(p2.screenX, p2.screenY);
-        ctx.closePath();
-        ctx.fillStyle = tri.type === 'major'
-          ? `rgba(251, 191, 36, ${(0.42 * minAlpha).toFixed(2)})`
-          : `rgba(167, 139, 250, ${(0.42 * minAlpha).toFixed(2)})`;
-        ctx.strokeStyle = tri.type === 'major' ? '#fbbf24' : '#a78bfa';
-        ctx.lineWidth = 2.2;
-        ctx.fill();
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p0.screenX, p0.screenY); ctx.lineTo(p1.screenX, p1.screenY); ctx.lineTo(p2.screenX, p2.screenY); ctx.closePath();
+        ctx.fillStyle = tri.type === 'major' ? `rgba(251, 191, 36, ${(0.42 * minAlpha).toFixed(2)})` : `rgba(167, 139, 250, ${(0.42 * minAlpha).toFixed(2)})`;
+        ctx.strokeStyle = tri.type === 'major' ? '#fbbf24' : '#a78bfa'; ctx.lineWidth = 2.2; ctx.fill(); ctx.stroke();
       }
-
-      const tx = (p0.screenX + p1.screenX + p2.screenX) / 3;
-      const ty = (p0.screenY + p1.screenY + p2.screenY) / 3;
-      ctx.beginPath();
-      ctx.arc(tx, ty, hexR * 0.24, 0, Math.PI * 2);
-      ctx.strokeStyle = tri.type === 'major'
-        ? (minAlpha > 0.25 ? '#fbbf24' : 'rgba(217, 155, 38, 0.65)')
-        : (minAlpha > 0.25 ? '#a78bfa' : 'rgba(139, 92, 246, 0.65)');
-      ctx.lineWidth = minAlpha > 0.25 ? 2.0 : 1.2;
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc((p0.screenX + p1.screenX + p2.screenX) / 3, (p0.screenY + p1.screenY + p2.screenY) / 3, hexR * 0.24, 0, Math.PI * 2);
+      ctx.strokeStyle = tri.type === 'major' ? (minAlpha > 0.25 ? '#fbbf24' : 'rgba(217, 155, 38, 0.65)') : (minAlpha > 0.25 ? '#a78bfa' : 'rgba(139, 92, 246, 0.65)');
+      ctx.lineWidth = minAlpha > 0.25 ? 2.0 : 1.2; ctx.stroke();
     });
 
-    // 3. Nazvy tonu a klavesove zkratky uvnitr sestiuhleniku
     state.nodes.forEach((n) => {
       const alpha = getLitAlpha(n.id, now);
       ctx.fillStyle = alpha > 0.2 ? '#ffffff' : '#cbd5e1';
       ctx.font = `700 ${Math.max(11, Math.round(hexR * 0.4))}px system-ui`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(n.name, n.screenX, n.screenY - hexR * 0.14);
-
-      ctx.fillStyle = alpha > 0.2 ? '#e0f2fe' : '#64748b';
-      ctx.font = `${Math.max(8, Math.round(hexR * 0.24))}px system-ui`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n.name, n.screenX, n.screenY - hexR * 0.14);
+      ctx.fillStyle = alpha > 0.2 ? '#e0f2fe' : '#64748b'; ctx.font = `${Math.max(8, Math.round(hexR * 0.24))}px system-ui`;
       ctx.fillText(n.keyLabel, n.screenX, n.screenY + hexR * 0.34);
     });
   } else {
@@ -328,15 +401,13 @@ function render() {
       if (minAlpha > 0.25) {
         ctx.fillStyle = tri.type === 'major' ? 'rgba(251,191,36,0.38)' : 'rgba(167,139,250,0.38)'; ctx.fill();
         ctx.strokeStyle = tri.type === 'major' ? '#fbbf24' : '#a78bfa'; ctx.lineWidth = 2;
-      } else {
-        ctx.strokeStyle = 'rgba(56,189,248,0.16)'; ctx.lineWidth = 0.9;
-      }
+      } else { ctx.strokeStyle = 'rgba(56,189,248,0.16)'; ctx.lineWidth = 0.9; }
       ctx.stroke();
     });
 
     projected.sort((a, b) => b.node.z - a.node.z).forEach(({ node, scale }) => {
       const alpha = getLitAlpha(node.id, now);
-      drawHexagon(node.screenX, node.screenY, 22 * scale, alpha > 0 ? '#0284c7' : '#0f172a', alpha > 0 ? '#7dd3fc' : '#38bdf8', alpha > 0 ? 2.2 : 1.2);
+      drawFlatHex(node.screenX, node.screenY, 22 * scale, alpha > 0 ? '#0284c7' : '#0f172a', alpha > 0 ? '#7dd3fc' : '#38bdf8', alpha > 0 ? 2.2 : 1.2);
       ctx.fillStyle = '#f8fafc'; ctx.font = `bold ${Math.max(10, Math.round(12 * scale))}px system-ui`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(node.name, node.screenX, node.screenY);
     });
@@ -355,12 +426,25 @@ window.addEventListener('pointermove', (e) => {
 window.addEventListener('pointerup', (e) => {
   if (state.isDragging && !state.dragMoved) {
     const rect = canvas.getBoundingClientRect();
-    let best = null, bestD = 42;
-    state.nodes.forEach((n) => {
-      const d = Math.hypot(n.screenX - (e.clientX - rect.left), n.screenY - (e.clientY - rect.top));
-      if (d < bestD) { bestD = d; best = n; }
-    });
-    if (best) playNode(best);
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (state.view === 'star') {
+      let bestStar = null, bestD = 38;
+      state.starCoords.forEach((pt) => {
+        const d = Math.hypot(pt.x - mx, pt.y - my);
+        if (d < bestD) { bestD = d; bestStar = pt; }
+      });
+      if (bestStar) {
+        const match = state.nodes.find((x) => x.row === 2 && x.pc === bestStar.pc) || state.nodes.find((x) => x.pc === bestStar.pc);
+        if (match) playNode(match);
+      }
+    } else {
+      let best = null, bestD = 42;
+      state.nodes.forEach((n) => {
+        const d = Math.hypot(n.screenX - mx, n.screenY - my);
+        if (d < bestD) { bestD = d; best = n; }
+      });
+      if (best) playNode(best);
+    }
   }
   state.isDragging = false;
 });
@@ -370,40 +454,38 @@ window.addEventListener('keydown', (e) => {
   if (n) playNode(n);
 });
 
-$('btnView2D').onclick = (e) => { state.view = '2d'; e.target.classList.add('active'); $('btnView3D').classList.remove('active'); };
-$('btnView3D').onclick = (e) => { state.view = '3d'; e.target.classList.add('active'); $('btnView2D').classList.remove('active'); };
+function setView(v) {
+  state.view = v;
+  $('btnViewStar').classList.toggle('active', v === 'star');
+  $('btnView2D').classList.toggle('active', v === '2d');
+  $('btnView3D').classList.toggle('active', v === '3d');
+}
+$('btnViewStar').onclick = () => setView('star');
+$('btnView2D').onclick = () => setView('2d');
+$('btnView3D').onclick = () => setView('3d');
+
 $('instrumentSelect').onchange = (e) => state.instrument = e.target.value;
 $('playModeSelect').onchange = (e) => state.playMode = e.target.value;
 $('tuningSelect').onchange = (e) => state.tuning = Number(e.target.value);
 $('reverbSlider').oninput = (e) => { state.reverb = e.target.value / 100; $('reverbVal').textContent = `${e.target.value} %`; if (reverbGain) reverbGain.gain.value = state.reverb; };
 $('aumToggle').onchange = (e) => e.target.checked ? startAumDrone() : stopAumDrone();
 
-// Presna sekvence tonu a trojzvuku z vaseho videa (00:00 - 00:15)
 const MELODIES = {
-  videoExact: [
-    { ids: ['2-5'], label: 'E (4)' },
-    { ids: ['2-2'], label: 'G (3)' },
-    { ids: ['2-3', '2-4', '3-3'], label: 'D dur (D–A–F#)' },
-    { ids: ['3-3'], label: 'F# (3)' },
-    { ids: ['2-2'], label: 'G (3)' },
-    { ids: ['2-4', '2-5', '1-5'], label: 'a moll (A–C–E)' },
-    { ids: ['2-6'], label: 'H (3)' },
-    { ids: ['0-5'], label: 'G# (4)' },
-    { ids: ['2-5'], label: 'E (5)' },
-    { ids: ['2-5'], label: 'E (4)' },
-    { ids: ['1-2'], label: 'D# (4)' },
-    { ids: ['2-3'], label: 'D (4)' },
-    { ids: ['2-1'], label: 'C (4)' }
+  starCircle: [
+    { ids: ['2-3'], label: 'D (Osa)' }, { ids: ['2-4'], label: 'A (Kvinta ♯)' }, { ids: ['2-5'], label: 'E (Kvinta ♯)' },
+    { ids: ['2-6'], label: 'H (Kvinta ♯)' }, { ids: ['3-3'], label: 'F# (Kvinta ♯)' }, { ids: ['1-0'], label: 'C# (Kvinta ♯)' },
+    { ids: ['1-1'], label: 'As (Osa)' }, { ids: ['1-2'], label: 'D# (Kvarta ♭)' }, { ids: ['1-3'], label: 'B (Kvarta ♭)' },
+    { ids: ['2-0'], label: 'F (Kvarta ♭)' }, { ids: ['2-1'], label: 'C (Kvarta ♭)' }, { ids: ['2-2'], label: 'G (Kvarta ♭)' }
   ],
-  torusPaths: [
-    { ids: ['2-0'], label: 'F (4)' }, { ids: ['2-3'], label: 'D (4)' }, { ids: ['2-4'], label: 'A (3)' },
-    { ids: ['2-3', '2-4', '3-3'], label: 'D dur (D–A–F#)' }, { ids: ['2-3'], label: 'D (4)' }
+  videoExact: [
+    { ids: ['2-5'], label: 'E (4)' }, { ids: ['2-2'], label: 'G (3)' }, { ids: ['2-3', '2-4', '3-3'], label: 'D dur (D–A–F#)' },
+    { ids: ['3-3'], label: 'F# (3)' }, { ids: ['2-2'], label: 'G (3)' }, { ids: ['2-4', '2-5', '1-5'], label: 'a moll (A–C–E)' },
+    { ids: ['2-6'], label: 'H (3)' }, { ids: ['0-5'], label: 'G# (4)' }, { ids: ['2-5'], label: 'E (5)' },
+    { ids: ['2-5'], label: 'E (4)' }, { ids: ['1-2'], label: 'D# (4)' }, { ids: ['2-3'], label: 'D (4)' }, { ids: ['2-1'], label: 'C (4)' }
   ],
   calm: [
-    { ids: ['2-1', '2-5', '2-2'], label: 'C dur (C–E–G)' },
-    { ids: ['2-4', '2-5', '1-5'], label: 'a moll (A–C–E)' },
-    { ids: ['2-0', '2-4', '2-1'], label: 'F dur (F–A–C)' },
-    { ids: ['2-2', '2-6', '2-3'], label: 'G dur (G–H–D)' }
+    { ids: ['2-1', '2-5', '2-2'], label: 'C dur (C–E–G)' }, { ids: ['2-4', '2-5', '1-5'], label: 'a moll (A–C–E)' },
+    { ids: ['2-0', '2-4', '2-1'], label: 'F dur (F–A–C)' }, { ids: ['2-2', '2-6', '2-3'], label: 'G dur (G–H–D)' }
   ]
 };
 
