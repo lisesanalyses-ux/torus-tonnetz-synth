@@ -269,7 +269,6 @@ function triggerSingleVoice(midi, velocity = 0.65, sustain = false) {
   const oscs = [];
 
   if (state.instrument === 'pad') {
-    // Bohaty jemny relaxacni syntezator (jako v prvnim prototypu)
     const osc1 = audioCtx.createOscillator();
     const osc2 = audioCtx.createOscillator();
     const subOsc = audioCtx.createOscillator();
@@ -280,7 +279,7 @@ function triggerSingleVoice(midi, velocity = 0.65, sustain = false) {
     subOsc.type = 'sine';
 
     osc1.frequency.setValueAtTime(freq, now);
-    osc2.frequency.setValueAtTime(freq * 1.0025, now); // jemne prostorove rozladeni
+    osc2.frequency.setValueAtTime(freq * 1.0025, now);
     subOsc.frequency.setValueAtTime(freq * 0.5, now);
 
     subGain.gain.value = 0.25;
@@ -392,7 +391,7 @@ function releaseHeldVoices() {
 function playNodeSound(node, velocity = 0.65, sustain = false) {
   if (!node) return;
   const notesToPlay = state.playMode === 'chord'
-    ? [node.midi, node.midi + 3, node.midi + 7] // Harmonicky mollovy trojzvuk (jako v prototypu)
+    ? [node.midi, node.midi + 3, node.midi + 7]
     : [node.midi];
 
   if (state.arpeggiator) {
@@ -745,7 +744,6 @@ function findClosestNode(clientX, clientY) {
   return closest;
 }
 
-// Kliknuti, podrzeni tonu i plynuly skluz po mrizce (2D) nebo otaceni (3D)
 canvas.addEventListener('pointerdown', (e) => {
   state.isPointerDown = true;
   state.lastMouse = { x: e.clientX, y: e.clientY };
@@ -766,7 +764,6 @@ window.addEventListener('pointermove', (e) => {
     state.rotY += dx * state.rotationSensitivity;
     state.rotX += dy * state.rotationSensitivity;
   } else {
-    // V 2D rezimu umozni plynuly prechod na sousedni ton pri drzeni prstu/mysi
     const node = findClosestNode(e.clientX, e.clientY);
     if (node && node.id !== state.heldNodeId) {
       state.heldNodeId = node.id;
@@ -864,11 +861,10 @@ document.getElementById('droneToggle').addEventListener('change', (e) => {
   });
 });
 
-// Sekvence navazujicich uzlu na mrizce (aby se pri prehravani rozsvicely sousedni harmonicke tony)
 const MELODY_PATHS = {
-  evening: ['1-0', '0-1', '1-2', '0-4', '2-4', '2-5', '1-5', '1-1'], // C# - E - D# - C# - A - E - C - G#
-  calm: ['2-1', '2-5', '2-2', '2-6', '3-0', '3-1', '2-1', '2-3'],    // C - E - G - H - A - E - C - D
-  meditation: ['2-1', '2-2', '2-3', '2-4', '2-5', '2-4', '2-3', '2-2'] // C - G - D - A - E - A - D - G
+  evening: ['1-0', '0-1', '1-2', '0-4', '2-4', '2-5', '1-5', '1-1'],
+  calm: ['2-1', '2-5', '2-2', '2-6', '3-0', '3-1', '2-1', '2-3'],
+  meditation: ['2-1', '2-2', '2-3', '2-4', '2-5', '2-4', '2-3', '2-2']
 };
 
 let melodyIndex = 0;
@@ -979,4 +975,109 @@ btnPlayLoop.addEventListener('click', () => {
           if (!tr.muted && state.isPlayingLoops) {
             const node = state.nodes.find((n) => n.id === ev.nodeId);
             if (node) playNodeSound(node, 0.55, false);
-            else triggerSingleVoice(ev.midi,
+            else triggerSingleVoice(ev.midi, 0.55, false);
+          }
+        }, ev.time);
+      });
+    };
+    schedule();
+    state.loopTimers.push(setInterval(schedule, tr.duration));
+  });
+});
+
+btnClearLoops.addEventListener('click', () => {
+  state.loopTimers.forEach(clearInterval);
+  state.loopTimers = [];
+  state.tracks = [];
+  state.isPlayingLoops = false;
+  renderTracks();
+  btnPlayLoop.disabled = true;
+  btnClearLoops.disabled = true;
+  document.getElementById('btnExportMidi').disabled = true;
+});
+
+document.getElementById('btnRecWav').addEventListener('click', (e) => {
+  initAudio();
+  if (!state.isRecordingWav) {
+    state.wavChunks = [];
+    state.mediaRecorder = new MediaRecorder(destStream.stream);
+    state.mediaRecorder.ondataavailable = (ev) => state.wavChunks.push(ev.data);
+    state.mediaRecorder.onstop = () => {
+      const blob = new Blob(state.wavChunks, { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'torus-tonnetz-synth.wav';
+      a.click();
+    };
+    state.mediaRecorder.start();
+    state.isRecordingWav = true;
+    e.target.textContent = I18N[state.lang].btnSaveWav;
+    e.target.classList.add('recording');
+  } else {
+    state.mediaRecorder.stop();
+    state.isRecordingWav = false;
+    e.target.textContent = I18N[state.lang].btnWav;
+    e.target.classList.remove('recording');
+  }
+});
+
+document.getElementById('btnExportMidi').addEventListener('click', () => {
+  const allEvents = state.tracks.flatMap((t) => t.events).sort((a, b) => a.time - b.time);
+  if (!allEvents.length) return;
+
+  const bytes = [
+    0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x60
+  ];
+  const trackData = [];
+  let lastTick = 0;
+
+  allEvents.forEach((ev) => {
+    const tick = Math.round((ev.time / 1000) * 192);
+    const delta = Math.max(0, tick - lastTick);
+    lastTick = tick;
+    trackData.push(...encodeVarLen(delta), 0x90, ev.midi, 0x50);
+    trackData.push(...encodeVarLen(96), 0x80, ev.midi, 0x00);
+  });
+  trackData.push(0x00, 0xff, 0x2f, 0x00);
+
+  const len = trackData.length;
+  bytes.push(
+    0x4d, 0x54, 0x72, 0x6b,
+    (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff,
+    ...trackData
+  );
+
+  const blob = new Blob([new Uint8Array(bytes)], { type: 'audio/midi' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'torus-tonnetz-melody.mid';
+  a.click();
+});
+
+function encodeVarLen(value) {
+  let buffer = value & 0x7f;
+  const out = [];
+  while ((value >>= 7)) {
+    buffer <<= 8;
+    buffer |= (value & 0x7f) | 0x80;
+  }
+  while (true) {
+    out.push(buffer & 0xff);
+    if (buffer & 0x80) buffer >>= 8;
+    else break;
+  }
+  return out;
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+buildGrid();
+resizeCanvas();
+render();
