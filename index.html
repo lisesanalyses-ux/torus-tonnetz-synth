@@ -4,21 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Torus Tonnetz Synth — Progressive Harmonies</title>
+  <title>Torus Tonnetz Synth</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <h1>Torus Tonnetz Synth</h1>
-      <span class="subtitle" data-i18n="subtitle">Postupné vrstvení harmonických tónů · Tonnetz · 3D Toroid</span>
+      <span class="subtitle" data-i18n="subtitle">Interaktivní harmonická tónová mřížka &amp; 3D Toroid</span>
     </div>
     <div class="view-switch">
       <span id="midiStatus" class="midi-badge" data-i18n="midiOff">MIDI: Nepřipojeno</span>
       <button id="btnLang" class="btn">EN / CZ</button>
-      <button id="btnViewGrid" class="btn active" data-i18n="viewGrid">🎹 Tonnetz Síť</button>
-      <button id="btnView3D" class="btn" data-i18n="view3d">◎ 3D Toroid</button>
+      <button id="btnView2D" class="btn active" data-i18n="view2d">2D Mřížka</button>
+      <button id="btnView3D" class="btn" data-i18n="view3d">3D Toroid</button>
     </div>
   </header>
 
@@ -26,64 +26,45 @@
     <section class="canvas-panel">
       <div class="legend-header">
         <div class="legend-items">
-          <span><i class="dot active"></i><em data-i18n="legendActive">Poslední přidaný tón</em></span>
-          <span><i class="dot gold"></i><em data-i18n="legendGold">Kvintová vazba</em></span>
-          <span><i class="dot blue"></i><em data-i18n="legendBlue">Terciová vazba</em></span>
+          <span><i class="dot active"></i><em data-i18n="legendActive">Aktivní tón</em></span>
+          <span><i class="dot major"></i><em data-i18n="legendMajor">Durový trojzvuk</em></span>
+          <span><i class="dot minor"></i><em data-i18n="legendMinor">Mollový trojzvuk</em></span>
         </div>
-        <div id="chordStatus" class="chord-status" data-i18n="ready">Klikněte na tón pro jeho přidání do harmonie</div>
+        <div id="chordStatus" class="chord-status" data-i18n="ready">Připraveno ke hře</div>
       </div>
 
       <div class="canvas-wrapper">
         <canvas id="stage"></canvas>
       </div>
 
-      <div class="canvas-hint" id="canvasHint" data-i18n="hint">
-        Každým kliknutím nebo krokem patternu přidáte další harmonický tón a propojíte jej do vznikajícího obrazce.
+      <div class="canvas-hint" data-i18n="hint">
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) · Klávesy Q–U, A–J, Z–M
       </div>
     </section>
 
     <aside class="controls-panel">
       <div class="card">
-        <h2 data-i18n="secPatterns">Postupná harmonizace</h2>
-        <div class="control-row">
-          <label for="melodySelect" data-i18n="lblMelody">Automatické přidávání tónů (pattern)</label>
-          <select id="melodySelect">
-            <option value="starBuild" data-i18n="patStar">Skládání šesticípého vzoru (po 1 tónu)</option>
-            <option value="mirrorAxis" data-i18n="patMirror">Zrcadlové přidávání (Osa D–As)</option>
-            <option value="evening" data-i18n="patEvening">Večerní klid (Postupný rozklad)</option>
-          </select>
-        </div>
-        <div class="control-row">
-          <label for="bpmSlider"><span data-i18n="lblBpm">Rychlost přidávání</span>: <span id="bpmVal">60 BPM</span></label>
-          <input type="range" id="bpmSlider" min="40" max="140" value="60" />
-        </div>
-        <div class="btn-grid two-col" style="margin-bottom: 0.65rem;">
-          <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Přidávat tóny</button>
-          <button id="btnStopMelody" class="btn" data-i18n="btnStop">■ Zastavit</button>
-        </div>
-        <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="sustainStackToggle" checked /> <span data-i18n="lblStack">Nechat přidané tóny jemně doznívat</span></label>
-        </div>
-        <div class="btn-grid two-col">
-          <button id="btnUndoNote" class="btn" data-i18n="btnUndo">↩ Odebrat poslední</button>
-          <button id="btnClearStar" class="btn danger" data-i18n="btnClearStar">✕ Vymazat vše</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="secInstrument">Zvuk, Ladění 432 Hz &amp; Kulisy</h2>
+        <h2 data-i18n="secInstrument">Zvukový rejstřík &amp; Režim</h2>
         <div class="control-row">
           <label for="instrumentSelect" data-i18n="lblInstrument">Zvukový rejstřík</label>
           <select id="instrumentSelect">
-            <option value="pad" selected data-i18n="instPad">Jemný relaxační syntezátor</option>
-            <option value="harp" data-i18n="instHarp">Harfa</option>
+            <option value="harp" selected data-i18n="instHarp">Harfa</option>
+            <option value="pad" data-i18n="instPad">Jemný syntezátor (Pad)</option>
             <option value="bowl" data-i18n="instBowl">Tibetská mísa</option>
             <option value="epiano" data-i18n="instPiano">Elektrické piano</option>
           </select>
         </div>
         <div class="control-row">
-          <label for="reverbSlider"><span data-i18n="lblReverb">Dozvuk (Ozvěna)</span>: <span id="reverbVal">65 %</span></label>
-          <input type="range" id="reverbSlider" min="0" max="100" value="65" />
+          <label for="playModeSelect" data-i18n="lblPlayMode">Režim kliknutí</label>
+          <select id="playModeSelect">
+            <option value="single" selected data-i18n="modeSingle">Jednotlivé tóny (s detekcí akordů)</option>
+            <option value="major" data-i18n="modeMajor">Durový trojzvuk (Zlatý)</option>
+            <option value="minor" data-i18n="modeMinor">Mollový trojzvuk (Fialový)</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="reverbSlider"><span data-i18n="lblReverb">Dozvuk (Ozvěna)</span>: <span id="reverbVal">60 %</span></label>
+          <input type="range" id="reverbSlider" min="0" max="100" value="60" />
         </div>
         <div class="control-row">
           <label for="tuningSelect" data-i18n="lblTuning">Ladění komorního A</label>
@@ -92,29 +73,44 @@
             <option value="440" data-i18n="tun440">440 Hz (Standardní)</option>
           </select>
         </div>
-        <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="droneToggle" /> <span data-i18n="lblDrone">Podkladový meditační dron (D2)</span></label>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="secRelax">Relaxační melodie</h2>
+        <div class="control-row">
+          <label for="melodySelect" data-i18n="lblMelody">Výběr melodie</label>
+          <select id="melodySelect">
+            <option value="videoSeq" selected data-i18n="melVideo">Harmonická sekvence (Dur &amp; Moll)</option>
+            <option value="calm" data-i18n="melCalm">Klidné rozklady (Cmaj7 – Am7)</option>
+            <option value="meditation" data-i18n="melMed">Meditativní kvinty</option>
+          </select>
         </div>
         <div class="control-row">
-          <label for="rainSlider"><span data-i18n="lblRain">Déšť</span>: <span id="rainVal">0 %</span></label>
-          <input type="range" id="rainSlider" min="0" max="100" value="0" />
+          <label for="bpmSlider"><span data-i18n="lblBpm">Tempo</span>: <span id="bpmVal">68 BPM</span></label>
+          <input type="range" id="bpmSlider" min="40" max="140" value="68" />
         </div>
-        <div class="control-row">
-          <label for="seaSlider"><span data-i18n="lblSea">Šumění moře</span>: <span id="seaVal">0 %</span></label>
-          <input type="range" id="seaSlider" min="0" max="100" value="0" />
+        <div class="btn-grid two-col">
+          <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Přehrát</button>
+          <button id="btnStopMelody" class="btn" data-i18n="btnStop">■ Zastavit</button>
         </div>
       </div>
 
       <div class="card">
-        <h2 data-i18n="secLooper">Export záznamu</h2>
-        <div class="btn-grid two-col">
+        <h2 data-i18n="secLooper">Looper &amp; Export</h2>
+        <div class="btn-grid three-col">
+          <button id="btnRecLoop" class="btn danger" data-i18n="btnRecLoop">● Nahrát</button>
+          <button id="btnPlayLoop" class="btn" disabled data-i18n="btnPlayLoop">▶ Přehrát</button>
+          <button id="btnClearLoops" class="btn" disabled data-i18n="btnClearLoops">Smazat</button>
+        </div>
+        <div id="tracksList" class="tracks-list"></div>
+        <div class="btn-grid two-col" style="margin-top: 0.45rem;">
           <button id="btnRecWav" class="btn" data-i18n="btnWav">● Záznam WAV</button>
-          <button id="btnExportMidi" class="btn" data-i18n="btnMidi">Stáhnout MIDI</button>
+          <button id="btnExportMidi" class="btn" disabled data-i18n="btnMidi">Stáhnout MIDI</button>
         </div>
       </div>
     </aside>
   </main>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
