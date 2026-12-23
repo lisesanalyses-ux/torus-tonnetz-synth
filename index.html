@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0f19" />
   <title>Torus Tonnetz Synth</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -38,7 +38,7 @@
       </div>
 
       <div class="canvas-hint" id="canvasHint" data-i18n="hint">
-        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗)
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Klikněte a držte tón nebo přepněte do režimu akordů.
       </div>
     </section>
 
@@ -62,11 +62,47 @@
           <button id="btnStopMelody" class="btn" data-i18n="btnStop">■ Zastavit</button>
         </div>
         <div class="control-row">
+          <label for="playModeSelect" data-i18n="lblPlayMode">Režim hry</label>
+          <select id="playModeSelect">
+            <option value="single" data-i18n="modeSingle">Jednotlivé tóny</option>
+            <option value="chord" data-i18n="modeChord">Celé harmonické akordy</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="reverbSlider"><span data-i18n="lblReverb">Délka dozvuku (ozvěna)</span>: <span id="reverbVal">60 %</span></label>
+          <input type="range" id="reverbSlider" min="0" max="100" value="60" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="secInstrument">Nástroj, Stupnice &amp; 432 Hz</h2>
+        <div class="control-row">
+          <label for="instrumentSelect" data-i18n="lblInstrument">Zvukový rejstřík</label>
+          <select id="instrumentSelect">
+            <option value="pad" selected data-i18n="instPad">Jemný relaxační syntezátor</option>
+            <option value="harp" data-i18n="instHarp">Harfa</option>
+            <option value="bowl" data-i18n="instBowl">Tibetská mísa</option>
+            <option value="epiano" data-i18n="instPiano">Elektrické piano</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="scaleSelect" data-i18n="lblScale">Hudební stupnice</label>
+          <select id="scaleSelect">
+            <option value="chromatic" data-i18n="scaleChrom">Chromatická (všechny tóny)</option>
+            <option value="majorPenta" data-i18n="scaleMajP">Durová pentatonika (C)</option>
+            <option value="minorPenta" data-i18n="scaleMinP">Mollová pentatonika (A)</option>
+            <option value="lydian" data-i18n="scaleLyd">Lydická (C)</option>
+          </select>
+        </div>
+        <div class="control-row">
           <label for="tuningSelect" data-i18n="lblTuning">Ladění komorního A</label>
           <select id="tuningSelect">
             <option value="432" selected data-i18n="tun432">432 Hz (Relaxační)</option>
             <option value="440" data-i18n="tun440">440 Hz (Standardní)</option>
           </select>
+        </div>
+        <div class="control-row checkbox-row">
+          <label><input type="checkbox" id="arpToggle" /> <span data-i18n="lblArp">Arpeggiator (rozklad tónů)</span></label>
         </div>
         <div class="control-row checkbox-row">
           <label><input type="checkbox" id="droneToggle" /> <span data-i18n="lblDrone">Podkladový meditační dron (C2)</span></label>
@@ -95,34 +131,6 @@
       </div>
 
       <div class="card">
-        <h2 data-i18n="secInstrument">Nástroj &amp; Stupnice</h2>
-        <div class="control-row">
-          <label for="instrumentSelect" data-i18n="lblInstrument">Zvukový rejstřík</label>
-          <select id="instrumentSelect">
-            <option value="harp" data-i18n="instHarp">Harfa</option>
-            <option value="bowl" data-i18n="instBowl">Tibetská mísa</option>
-            <option value="epiano" data-i18n="instPiano">Elektrické piano</option>
-          </select>
-        </div>
-        <div class="control-row">
-          <label for="scaleSelect" data-i18n="lblScale">Hudební stupnice</label>
-          <select id="scaleSelect">
-            <option value="chromatic" data-i18n="scaleChrom">Chromatická (všechny tóny)</option>
-            <option value="majorPenta" data-i18n="scaleMajP">Durová pentatonika (C)</option>
-            <option value="minorPenta" data-i18n="scaleMinP">Mollová pentatonika (A)</option>
-            <option value="lydian" data-i18n="scaleLyd">Lydická (C)</option>
-          </select>
-        </div>
-        <div class="control-row">
-          <label for="reverbSlider"><span data-i18n="lblReverb">Dozvuk (Reverb)</span>: <span id="reverbVal">45 %</span></label>
-          <input type="range" id="reverbSlider" min="0" max="100" value="45" />
-        </div>
-        <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="arpToggle" /> <span data-i18n="lblArp">Arpeggiator (rozklad tónů)</span></label>
-        </div>
-      </div>
-
-      <div class="card">
         <h2 data-i18n="secLooper">Looper &amp; Export</h2>
         <div class="btn-grid three-col">
           <button id="btnRecLoop" class="btn danger" data-i18n="btnRecLoop">● Nahrát</button>
@@ -138,6 +146,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
