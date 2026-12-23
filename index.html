@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0f19" />
   <title>Torus Tonnetz Synth</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -24,27 +24,29 @@
 
   <main class="layout">
     <section class="canvas-panel">
-      <div class="legend-bar">
+      <div class="legend-header">
         <div class="legend-items">
-          <span><i class="dot active"></i> <span data-i18n="legendActive">Aktivní tón</span></span>
-          <span><i class="dot major"></i> <span data-i18n="legendMajor">Durový trojzvuk</span></span>
-          <span><i class="dot minor"></i> <span data-i18n="legendMinor">Mollový trojzvuk</span></span>
+          <span><i class="dot active"></i><em data-i18n="legendActive">Aktivní tón</em></span>
+          <span><i class="dot major"></i><em data-i18n="legendMajor">Durový trojzvuk</em></span>
+          <span><i class="dot minor"></i><em data-i18n="legendMinor">Mollový trojzvuk</em></span>
         </div>
         <div id="chordStatus" class="chord-status" data-i18n="ready">Připraveno ke hře</div>
       </div>
 
-      <canvas id="stage"></canvas>
+      <div class="canvas-wrapper">
+        <canvas id="stage"></canvas>
+      </div>
 
       <div class="canvas-hint" id="canvasHint" data-i18n="hint">
-        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Klikněte na tón pro zvuk i akordy.
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗)
       </div>
     </section>
 
     <aside class="controls-panel">
       <div class="card">
-        <h2 data-i18n="secRelax">Relaxace &amp; Melodie</h2>
+        <h2 data-i18n="secRelax">Relaxační melodie</h2>
         <div class="control-row">
-          <label for="melodySelect" data-i18n="lblMelody">Relaxační melodie</label>
+          <label for="melodySelect" data-i18n="lblMelody">Výběr melodie</label>
           <select id="melodySelect">
             <option value="evening" data-i18n="melEvening">Večerní klid</option>
             <option value="calm" data-i18n="melCalm">Klidné rozklady (Cmaj7 – Am7)</option>
@@ -55,7 +57,7 @@
           <label for="bpmSlider"><span data-i18n="lblBpm">Tempo přehrávání</span>: <span id="bpmVal">68 BPM</span></label>
           <input type="range" id="bpmSlider" min="40" max="140" value="68" />
         </div>
-        <div class="btn-grid export-grid" style="margin-bottom: 0.65rem;">
+        <div class="btn-grid two-col" style="margin-bottom: 0.65rem;">
           <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Přehrát melodii</button>
           <button id="btnStopMelody" class="btn" data-i18n="btnStop">■ Zastavit</button>
         </div>
@@ -122,13 +124,13 @@
 
       <div class="card">
         <h2 data-i18n="secLooper">Looper &amp; Export</h2>
-        <div class="btn-grid">
-          <button id="btnRecLoop" class="btn danger" data-i18n="btnRecLoop">● Nahrát smyčku</button>
+        <div class="btn-grid three-col">
+          <button id="btnRecLoop" class="btn danger" data-i18n="btnRecLoop">● Nahrát</button>
           <button id="btnPlayLoop" class="btn" disabled data-i18n="btnPlayLoop">▶ Přehrát</button>
           <button id="btnClearLoops" class="btn" disabled data-i18n="btnClearLoops">Smazat</button>
         </div>
         <div id="tracksList" class="tracks-list"></div>
-        <div class="btn-grid export-grid">
+        <div class="btn-grid two-col" style="margin-top: 0.45rem;">
           <button id="btnRecWav" class="btn" data-i18n="btnWav">● Záznam WAV</button>
           <button id="btnExportMidi" class="btn" disabled data-i18n="btnMidi">Stáhnout MIDI</button>
         </div>
@@ -136,6 +138,6 @@
     </aside>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
