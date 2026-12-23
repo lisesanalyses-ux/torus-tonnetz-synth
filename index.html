@@ -4,22 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Torus Tonnetz Synth — Secret Pattern</title>
+  <title>Torus Tonnetz Synth — Harmonic Star Patterns</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <h1>Torus Tonnetz Synth</h1>
-      <span class="subtitle" data-i18n="subtitle">Šesticípá hvězda · Tonnetz klávesnice · 3D Toroid</span>
+      <span class="subtitle" data-i18n="subtitle">Harmonická tónová síť · Hvězdné patterny · 3D Toroid</span>
     </div>
     <div class="view-switch">
       <span id="midiStatus" class="midi-badge" data-i18n="midiOff">MIDI: Nepřipojeno</span>
       <button id="btnLang" class="btn">EN / CZ</button>
-      <button id="btnViewStar" class="btn active" data-i18n="viewStar">✡ Hvězda</button>
-      <button id="btnViewGrid" class="btn" data-i18n="viewGrid">🎹 Tonnetz</button>
-      <button id="btnView3D" class="btn" data-i18n="view3d">◎ Toroid</button>
+      <button id="btnViewGrid" class="btn active" data-i18n="viewGrid">🎹 Tonnetz Síť</button>
+      <button id="btnView3D" class="btn" data-i18n="view3d">◎ 3D Toroid</button>
     </div>
   </header>
 
@@ -27,62 +26,54 @@
     <section class="canvas-panel">
       <div class="legend-header">
         <div class="legend-items">
-          <span><i class="dot gold"></i><em data-i18n="legendFifths">Kvinty (♯)</em></span>
-          <span><i class="dot blue"></i><em data-i18n="legendFourths">Kvarty (♭)</em></span>
-          <span><i class="dot axis"></i><em data-i18n="legendAxis">Osa D–As</em></span>
-          <span><i class="dot mirror"></i><em data-i18n="legendMirror">Zrcadlové dvojče</em></span>
+          <span><i class="dot active"></i><em data-i18n="legendActive">Aktivní tón</em></span>
+          <span><i class="dot gold"></i><em data-i18n="legendMajor">Durový trojzvuk</em></span>
+          <span><i class="dot purple"></i><em data-i18n="legendMinor">Mollový trojzvuk</em></span>
+          <span><i class="dot star"></i><em data-i18n="legendStar">Harmonická hvězda</em></span>
         </div>
-        <div id="chordStatus" class="chord-status" data-i18n="ready">Klikněte na tón, klávesu nebo stiskněte 1–0, Q, W</div>
+        <div id="chordStatus" class="chord-status" data-i18n="ready">Hrajte na síť nebo spusťte pattern pro harmonizaci do hvězdy</div>
       </div>
 
       <div class="canvas-wrapper">
         <canvas id="stage"></canvas>
       </div>
 
-      <div class="keyboard-strip" id="keyboardStrip"></div>
-
       <div class="canvas-hint" id="canvasHint" data-i18n="hint">
-        Svislá osa D–As zrcadlí durové akordy (zlatá strana) na jejich mollová dvojčata (modrá strana).
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Každý tón a pattern postupně skládá 6-cípou hvězdu harmonií.
       </div>
     </section>
 
     <aside class="controls-panel">
       <div class="card">
-        <h2 data-i18n="secGeometry">Geometrie &amp; Zrcadlení</h2>
+        <h2 data-i18n="secPatterns">Harmonizační patterny</h2>
         <div class="control-row">
-          <label for="playModeSelect" data-i18n="lblPlayMode">Režim hry</label>
-          <select id="playModeSelect">
-            <option value="single" data-i18n="modeSingle">Jednotlivé tóny</option>
-            <option value="chord" selected data-i18n="modeChord">Trojzvuk (Dur / Moll podle strany)</option>
-            <option value="mirror" data-i18n="modeMirror">Zrcadlový dvojzvuk (Tón + protějšek)</option>
-          </select>
-        </div>
-        <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="showLinesToggle" checked /> <span data-i18n="lblLines">Zobrazit kvintové a kvartové linie</span></label>
-        </div>
-        <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="showMirrorToggle" checked /> <span data-i18n="lblMirror">Zvýraznit zrcadlové dvojče přes osu D–As</span></label>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="secRelax">Relaxační melodie</h2>
-        <div class="control-row">
-          <label for="melodySelect" data-i18n="lblMelody">Výběr sekvence</label>
+          <label for="melodySelect" data-i18n="lblMelody">Výběr patternu</label>
           <select id="melodySelect">
-            <option value="star" data-i18n="melStar">Putování po hvězdě</option>
-            <option value="mirror" data-i18n="melMirror">Zrcadlová symetrie D – As</option>
-            <option value="evening" data-i18n="melEvening">Večerní klid</option>
+            <option value="starBuild" data-i18n="patStar">Harmonizace do šesticípé hvězdy</option>
+            <option value="mirrorAxis" data-i18n="patMirror">Zrcadlový pattern (Osa D–As)</option>
+            <option value="evening" data-i18n="patEvening">Večerní klid (Relaxační rozklad)</option>
           </select>
         </div>
         <div class="control-row">
           <label for="bpmSlider"><span data-i18n="lblBpm">Tempo přehrávání</span>: <span id="bpmVal">64 BPM</span></label>
           <input type="range" id="bpmSlider" min="40" max="140" value="64" />
         </div>
-        <div class="btn-grid two-col">
-          <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Přehrát</button>
+        <div class="btn-grid two-col" style="margin-bottom: 0.65rem;">
+          <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Spustit pattern</button>
           <button id="btnStopMelody" class="btn" data-i18n="btnStop">■ Zastavit</button>
         </div>
+        <div class="control-row">
+          <label for="playModeSelect" data-i18n="lblPlayMode">Režim harmonizace při hře</label>
+          <select id="playModeSelect">
+            <option value="star" selected data-i18n="modeStar">Hvězdná harmonie (Tón + 6-cípý obrazec)</option>
+            <option value="chord" data-i18n="modeChord">Harmonický trojzvuk (Dur / Moll)</option>
+            <option value="single" data-i18n="modeSingle">Jednotlivé tóny (s vykreslením stopy)</option>
+          </select>
+        </div>
+        <div class="control-row checkbox-row">
+          <label><input type="checkbox" id="keepTrailToggle" checked /> <span data-i18n="lblTrail">Uchovávat vykreslenou hvězdu v síti</span></label>
+        </div>
+        <button id="btnClearStar" class="btn" style="width: 100%;" data-i18n="btnClearStar">Vymazat vykreslený obrazec</button>
       </div>
 
       <div class="card">
@@ -108,7 +99,7 @@
           </select>
         </div>
         <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="droneToggle" /> <span data-i18n="lblDrone">Podkladový meditační dron (D2 / Óm)</span></label>
+          <label><input type="checkbox" id="droneToggle" /> <span data-i18n="lblDrone">Podkladový meditační dron (D2)</span></label>
         </div>
         <div class="control-row">
           <label for="rainSlider"><span data-i18n="lblRain">Déšť</span>: <span id="rainVal">0 %</span></label>
@@ -136,6 +127,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
