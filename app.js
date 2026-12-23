@@ -1,6 +1,11 @@
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
+const SCALES = {
+  chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  majorPenta: [0, 2, 4, 7, 9],
+  minorPenta: [0, 3, 5, 7, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11]
+};
 
-// Presne rozlozeni 5 rad ze snimku obrazovky
 const ROWS = [
   { start: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] }, // A, E, H, F#, C#, G#, D#
   { start: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] }, // C#, G#, D#, B, F, C, G
@@ -9,42 +14,40 @@ const ROWS = [
   { start: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }  // C#, G#, D#, B, F, C, G
 ];
 
-const PATTERN_HEXES = [
-  { q: 0,  r: -1, pc: 2,  name: 'D',  midi: 62, side: 'axis' },
-  { q: 1,  r: -1, pc: 4,  name: 'E',  midi: 64, side: 'sharp' },
-  { q: 1,  r: 0,  pc: 6,  name: 'F#', midi: 66, side: 'sharp' },
-  { q: 0,  r: 1,  pc: 8,  name: 'G#', midi: 56, side: 'axis' },
-  { q: -1, r: 1,  pc: 10, name: 'B',  midi: 58, side: 'flat' },
-  { q: -1, r: 0,  pc: 0,  name: 'C',  midi: 60, side: 'flat' },
-  { q: 1,  r: -2, pc: 9,  name: 'A',  midi: 57, side: 'sharp' },
-  { q: 2,  r: -1, pc: 11, name: 'H',  midi: 59, side: 'sharp' },
-  { q: 1,  r: 1,  pc: 1,  name: 'C#', midi: 61, side: 'sharp' },
-  { q: -1, r: 2,  pc: 3,  name: 'D#', midi: 63, side: 'flat' },
-  { q: -2, r: 1,  pc: 5,  name: 'F',  midi: 65, side: 'flat' },
-  { q: -1, r: -1, pc: 7,  name: 'G',  midi: 67, side: 'flat' }
-];
-
 const state = {
   view: '2d',
   instrument: 'harp',
   playMode: 'single',
+  scale: 'chromatic',
   tuning: 432,
   bpm: 64,
-  reverb: 0.6,
+  reverb: 0.55,
+  arpeggiator: false,
   rotX: 0.55,
   rotY: 0.35,
+  rotSens: 0.0084,
   isDragging: false,
   dragMoved: false,
   lastMouse: { x: 0, y: 0 },
   nodes: [],
   triangles: [],
-  starCoords: [],
   litUntil: new Map(),
-  pcLitUntil: new Map(),
-  melodyTimer: null
+  ripples: [],
+  melodyTimer: null,
+  isRecordingLoop: false,
+  loopStartTime: 0,
+  currentEvents: [],
+  tracks: [],
+  loopTimers: [],
+  isPlayingLoops: false,
+  isRecordingWav: false,
+  mediaRecorder: null,
+  wavChunks: [],
+  sleepTimer: null
 };
 
-let audioCtx, masterGain, reverbNode, reverbGain, aumNodes = null;
+let audioCtx, masterGain, reverbNode, reverbGain, destStream, droneOsc, droneGain;
+const ambientNodes = {};
 const $ = (id) => document.getElementById(id);
 const midiToFreq = (m) => state.tuning * Math.pow(2, (m - 69) / 12);
 
@@ -64,46 +67,42 @@ function initAudio() {
   reverbNode.buffer = imp;
   reverbGain = audioCtx.createGain();
   reverbGain.gain.value = state.reverb;
+  destStream = audioCtx.createMediaStreamDestination();
 
   masterGain.connect(audioCtx.destination);
   masterGain.connect(reverbNode);
   reverbNode.connect(reverbGain);
   reverbGain.connect(audioCtx.destination);
+  masterGain.connect(destStream);
+  reverbGain.connect(destStream);
+
+  const nBuf = audioCtx.createBuffer(1, rate * 3, rate);
+  const nData = nBuf.getChannelData(0);
+  for (let i = 0; i < nData.length; i++) nData[i] = Math.random() * 2 - 1;
+
+  ['rain', 'sea', 'fire'].forEach((type) => {
+    const src = audioCtx.createBufferSource();
+    src.buffer = nBuf; src.loop = true;
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = type === 'rain' ? 'bandpass' : type === 'sea' ? 'lowpass' : 'highpass';
+    flt.frequency.value = type === 'rain' ? 1100 : type === 'sea' ? 340 : 1800;
+    if (type === 'rain') flt.Q.value = 0.6;
+    const g = audioCtx.createGain();
+    g.gain.value = 0;
+    src.connect(flt); flt.connect(g); g.connect(masterGain);
+    src.start();
+    ambientNodes[type] = g;
+  });
 }
 
-function startAumDrone() {
-  initAudio();
-  if (aumNodes) return;
-  const now = audioCtx.currentTime;
-  const baseFreq = 136.1 * (state.tuning / 432);
-  const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), lfo = audioCtx.createOscillator();
-  const lfoG = audioCtx.createGain(), flt = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
-
-  o1.type = 'sine'; o1.frequency.setValueAtTime(baseFreq, now);
-  o2.type = 'triangle'; o2.frequency.setValueAtTime(baseFreq * 1.498, now);
-  flt.type = 'bandpass'; flt.frequency.setValueAtTime(420, now); flt.Q.value = 2.4;
-  lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.11, now); lfoG.gain.setValueAtTime(240, now);
-  lfo.connect(lfoG); lfoG.connect(flt.frequency);
-
-  g.gain.setValueAtTime(0.001, now);
-  g.gain.linearRampToValueAtTime(0.16, now + 1.5);
-  o1.connect(g); o2.connect(flt); flt.connect(g); g.connect(masterGain);
-  [o1, o2, lfo].forEach((o) => o.start(now));
-  aumNodes = { oscs: [o1, o2, lfo], gain: g };
-}
-
-function stopAumDrone() {
-  if (!aumNodes || !audioCtx) return;
-  const now = audioCtx.currentTime;
-  aumNodes.gain.gain.setValueAtTime(Math.max(0.001, aumNodes.gain.gain.value), now);
-  aumNodes.gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-  aumNodes.oscs.forEach((o) => { try { o.stop(now + 1.3); } catch (e) {} });
-  aumNodes = null;
-}
-
-function playTone(midi, vel = 0.65) {
+function triggerSingleVoice(midi, vel = 0.65, isSub = false) {
   initAudio();
   if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (state.arpeggiator && !isSub) {
+    [0, 4, 7, 12].forEach((step, idx) => setTimeout(() => triggerSingleVoice(midi + step, vel * 0.85, true), idx * 140));
+    return;
+  }
+
   const now = audioCtx.currentTime, freq = midiToFreq(midi);
   const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
   osc.frequency.setValueAtTime(freq, now);
@@ -115,30 +114,32 @@ function playTone(midi, vel = 0.65) {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
     osc.connect(gain); gain.connect(masterGain);
     osc.start(now); osc.stop(now + 2.5);
-  } else if (state.instrument === 'harmonic') {
-    osc.type = 'sine';
-    const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
-    o2.type = 'triangle'; o2.frequency.setValueAtTime(freq * 2, now);
-    g2.gain.setValueAtTime(vel * 0.15, now); g2.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
-    gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(vel * 0.44, now + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
-    osc.connect(gain); o2.connect(g2); g2.connect(gain); gain.connect(masterGain);
-    osc.start(now); o2.start(now); osc.stop(now + 2.9); o2.stop(now + 2.9);
   } else if (state.instrument === 'bowl') {
     osc.type = 'sine';
+    const ov = audioCtx.createOscillator(), og = audioCtx.createGain();
+    ov.type = 'sine'; ov.frequency.setValueAtTime(freq * 2.756, now);
+    og.gain.setValueAtTime(vel * 0.14, now);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vel * 0.45, now + 0.16);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.2);
-    osc.connect(gain); gain.connect(masterGain);
-    osc.start(now); osc.stop(now + 4.3);
+    gain.gain.exponentialRampToValueAtTime(vel * 0.45, now + 0.18);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.5);
+    osc.connect(gain); ov.connect(og); og.connect(gain); gain.connect(masterGain);
+    osc.start(now); ov.start(now); osc.stop(now + 4.6); ov.stop(now + 4.6);
   } else {
     osc.type = 'sine';
-    const flt = audioCtx.createBiquadFilter(); flt.type = 'lowpass';
-    flt.frequency.setValueAtTime(freq * 4, now); flt.frequency.exponentialRampToValueAtTime(freq * 1.2, now + 1.5);
-    gain.gain.setValueAtTime(0.001, now); gain.gain.exponentialRampToValueAtTime(vel * 0.48, now + 0.015);
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(freq * 4, now);
+    flt.frequency.exponentialRampToValueAtTime(freq * 1.2, now + 1.5);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vel * 0.48, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
     osc.connect(flt); flt.connect(gain); gain.connect(masterGain);
     osc.start(now); osc.stop(now + 2.0);
+  }
+
+  if (state.isRecordingLoop) {
+    state.currentEvents.push({ midi, time: performance.now() - state.loopStartTime });
   }
 }
 
@@ -171,11 +172,6 @@ const getLitAlpha = (id, now) => {
   return until <= now ? 0 : Math.min(1, (until - now) / 1400);
 };
 
-const getPcAlpha = (pc, now) => {
-  const until = state.pcLitUntil.get(pc) || 0;
-  return until <= now ? 0 : Math.min(1, (until - now) / 1400);
-};
-
 function detectChord(now) {
   for (const t of state.triangles) {
     if (t.nodes.every((x) => getLitAlpha(x.id, now) > 0.25)) {
@@ -191,8 +187,8 @@ function activateNodes(nodeList, customLabel = null, holdMs = 1600) {
   const now = Date.now();
   nodeList.forEach((n) => {
     state.nodes.filter((x) => x.pc === n.pc).forEach((same) => state.litUntil.set(same.id, now + holdMs));
-    state.pcLitUntil.set(n.pc, now + holdMs);
-    playTone(n.midi, 0.62);
+    state.ripples.push({ x: n.screenX, y: n.screenY, r: 10, alpha: 0.85 });
+    triggerSingleVoice(n.midi, 0.65);
   });
 
   if (customLabel) {
@@ -220,18 +216,7 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-function drawPointyHex(x, y, rad, fill, stroke, lw = 1.4) {
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i - Math.PI / 2;
-    i === 0 ? ctx.moveTo(x + rad * Math.cos(a), y + rad * Math.sin(a)) : ctx.lineTo(x + rad * Math.cos(a), y + rad * Math.sin(a));
-  }
-  ctx.closePath();
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke();
-}
-
-function drawFlatHex(x, y, rad, fill, stroke, lw = 1.2) {
+function drawHexagon(x, y, rad, fill, stroke, lw = 1.2) {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI / 3) * i - Math.PI / 6;
@@ -246,7 +231,7 @@ function render() {
   const wrap = canvas.parentElement;
   if (canvas.width !== wrap.clientWidth || canvas.height !== wrap.clientHeight) resizeCanvas();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const now = Date.now(), cx = canvas.width / 2, cy = canvas.height / 2;
+  const now = Date.now(), allowed = SCALES[state.scale], cx = canvas.width / 2, cy = canvas.height / 2;
 
   if (state.view === '2d') {
     const hexR = Math.max(18, Math.min((canvas.width - 16) / (9.2 * Math.sqrt(3)), (canvas.height - 16) / 7.8, 44));
@@ -259,12 +244,12 @@ function render() {
       n.z = 0;
     });
 
-    // 1. Sestiuhlenikova mrizka presne jako na vasem snimku
+    // 1. Sestiuhlenikova mrizka presne podle obrazku
     state.nodes.forEach((n) => {
-      const alpha = getLitAlpha(n.id, now);
-      const fill = alpha > 0 ? `rgba(56, 189, 248, ${(0.42 * alpha).toFixed(2)})` : 'rgba(15, 23, 42, 0.55)';
-      const stroke = alpha > 0 ? `rgba(125, 211, 252, ${(0.35 + 0.65 * alpha).toFixed(2)})` : 'rgba(51, 65, 85, 0.85)';
-      drawFlatHex(n.screenX, n.screenY, hexR, fill, stroke, alpha > 0 ? 1.8 : 1.15);
+      const alpha = getLitAlpha(n.id, now), inScale = allowed.includes(n.pc);
+      const fill = alpha > 0 ? `rgba(56, 189, 248, ${(0.42 * alpha).toFixed(2)})` : inScale ? 'rgba(15, 23, 42, 0.55)' : 'rgba(15, 23, 42, 0.25)';
+      const stroke = alpha > 0 ? `rgba(125, 211, 252, ${(0.35 + 0.65 * alpha).toFixed(2)})` : inScale ? 'rgba(51, 65, 85, 0.85)' : 'rgba(30, 41, 59, 0.6)';
+      drawHexagon(n.screenX, n.screenY, hexR, fill, stroke, alpha > 0 ? 1.8 : 1.15);
     });
 
     // 2. Zlate a fialove krouzky a trojuhelniky akordu mezi uzly
@@ -283,43 +268,25 @@ function render() {
       ctx.lineWidth = minAlpha > 0.25 ? 2.0 : 1.3; ctx.stroke();
     });
 
-    // 3. Ciste nazvy tonu v centrech sestiuhleniku
+    // 3. Zvukove vlny
+    state.ripples = state.ripples.filter((r) => r.alpha > 0.02);
+    state.ripples.forEach((r) => {
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${r.alpha})`; ctx.lineWidth = 2; ctx.stroke();
+      r.r += 1.6; r.alpha *= 0.95;
+    });
+
+    // 4. Nazvy tonu v centrech sestiuhleniku
     state.nodes.forEach((n) => {
-      const alpha = getLitAlpha(n.id, now);
-      ctx.fillStyle = alpha > 0.2 ? '#ffffff' : '#cbd5e1';
+      const alpha = getLitAlpha(n.id, now), inScale = allowed.includes(n.pc);
+      ctx.fillStyle = alpha > 0.2 ? '#ffffff' : inScale ? '#cbd5e1' : '#64748b';
       ctx.font = `600 ${Math.max(12, Math.round(hexR * 0.42))}px system-ui`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(n.name, n.screenX, n.screenY);
     });
-  } else if (state.view === 'star') {
-    const hexR = Math.max(20, Math.min(canvas.width, canvas.height) * 0.088);
-    const axialToPixel = (q, r) => ({ x: cx + hexR * Math.sqrt(3) * (q + r / 2), y: cy + hexR * 1.5 * r });
-
-    drawPointyHex(cx, cy, hexR, 'rgba(15, 23, 42, 0.85)', 'rgba(148, 163, 184, 0.55)', 1.8);
-    state.starCoords = PATTERN_HEXES.map((item) => ({ ...item, ...axialToPixel(item.q, item.r) }));
-
-    state.starCoords.forEach((pt) => {
-      const alpha = getPcAlpha(pt.pc, now);
-      const baseFill = pt.side === 'axis' ? 'rgba(244,63,94,0.14)' : pt.side === 'sharp' ? 'rgba(251,191,36,0.1)' : 'rgba(56,189,248,0.1)';
-      const baseStroke = pt.side === 'axis' ? '#f43f5e' : pt.side === 'sharp' ? '#fbbf24' : '#38bdf8';
-      drawPointyHex(pt.x, pt.y, hexR, alpha > 0 ? `rgba(56,189,248,${(0.55 * alpha).toFixed(2)})` : baseFill, alpha > 0.2 ? '#ffffff' : baseStroke, alpha > 0.2 ? 2.4 : 1.6);
-    });
-
-    const drawBigTri = (pcs, stroke, fill) => {
-      const pts = pcs.map((pc) => state.starCoords.find((p) => p.pc === pc)).filter(Boolean);
-      if (pts.length !== 3) return;
-      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.lineTo(pts[2].x, pts[2].y); ctx.closePath();
-      ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 2.2; ctx.stroke();
-    };
-    drawBigTri([9, 1, 5], 'rgba(251, 191, 36, 0.85)', 'rgba(251, 191, 36, 0.08)');
-    drawBigTri([11, 3, 7], 'rgba(167, 139, 250, 0.85)', 'rgba(167, 139, 250, 0.08)');
-
-    state.starCoords.forEach((pt) => {
-      ctx.fillStyle = '#f8fafc'; ctx.font = `700 ${Math.max(12, Math.round(hexR * 0.44))}px system-ui`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pt.name, pt.x, pt.y);
-    });
   } else {
+    // 3D Toroid
     const R = Math.min(canvas.width, canvas.height) * 0.28, r = R * 0.46;
     const projected = state.nodes.map((n) => {
       const u = (n.col / 7) * Math.PI * 2, v = (n.row / 5) * Math.PI * 2;
@@ -343,9 +310,9 @@ function render() {
     });
 
     projected.sort((a, b) => b.node.z - a.node.z).forEach(({ node, scale }) => {
-      const alpha = getLitAlpha(node.id, now);
-      drawFlatHex(node.screenX, node.screenY, 22 * scale, alpha > 0 ? '#0284c7' : '#0f172a', alpha > 0 ? '#7dd3fc' : '#38bdf8', alpha > 0 ? 2.2 : 1.2);
-      ctx.fillStyle = '#f8fafc'; ctx.font = `bold ${Math.max(10, Math.round(12 * scale))}px system-ui`;
+      const alpha = getLitAlpha(node.id, now), inScale = allowed.includes(node.pc);
+      drawHexagon(node.screenX, node.screenY, 22 * scale, alpha > 0 ? '#0284c7' : '#0f172a', alpha > 0 ? '#7dd3fc' : inScale ? '#38bdf8' : '#334155', alpha > 0 ? 2.2 : 1.2);
+      ctx.fillStyle = inScale ? '#f8fafc' : '#64748b'; ctx.font = `bold ${Math.max(10, Math.round(12 * scale))}px system-ui`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(node.name, node.screenX, node.screenY);
     });
   }
@@ -357,22 +324,18 @@ window.addEventListener('pointermove', (e) => {
   if (!state.isDragging) return;
   const dx = e.clientX - state.lastMouse.x, dy = e.clientY - state.lastMouse.y;
   if (Math.abs(dx) > 3 || Math.abs(dy) > 3) state.dragMoved = true;
-  if (state.view === '3d') { state.rotY += dx * 0.0084; state.rotX += dy * 0.0084; }
+  if (state.view === '3d') { state.rotY += dx * state.rotSens; state.rotX += dy * state.rotSens; }
   state.lastMouse = { x: e.clientX, y: e.clientY };
 });
 window.addEventListener('pointerup', (e) => {
   if (state.isDragging && !state.dragMoved) {
     const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-    if (state.view === 'star') {
-      let bestStar = null, bestD = 38;
-      state.starCoords.forEach((pt) => { const d = Math.hypot(pt.x - mx, pt.y - my); if (d < bestD) { bestD = d; bestStar = pt; } });
-      if (bestStar) { const m = state.nodes.find((x) => x.row === 2 && x.pc === bestStar.pc) || state.nodes.find((x) => x.pc === bestStar.pc); if (m) playNode(m); }
-    } else {
-      let best = null, bestD = 42;
-      state.nodes.forEach((n) => { const d = Math.hypot(n.screenX - mx, n.screenY - my); if (d < bestD) { bestD = d; best = n; } });
-      if (best) playNode(best);
-    }
+    let best = null, bestD = 42;
+    state.nodes.forEach((n) => {
+      const d = Math.hypot(n.screenX - (e.clientX - rect.left), n.screenY - (e.clientY - rect.top));
+      if (d < bestD) { bestD = d; best = n; }
+    });
+    if (best) playNode(best);
   }
   state.isDragging = false;
 });
@@ -382,21 +345,30 @@ window.addEventListener('keydown', (e) => {
   if (n) playNode(n);
 });
 
-function setView(v) {
-  state.view = v;
-  $('btnView2D').classList.toggle('active', v === '2d');
-  $('btnViewStar').classList.toggle('active', v === 'star');
-  $('btnView3D').classList.toggle('active', v === '3d');
-}
-$('btnView2D').onclick = () => setView('2d');
-$('btnViewStar').onclick = () => setView('star');
-$('btnView3D').onclick = () => setView('3d');
-
+$('btnView2D').onclick = (e) => { state.view = '2d'; e.target.classList.add('active'); $('btnView3D').classList.remove('active'); };
+$('btnView3D').onclick = (e) => { state.view = '3d'; e.target.classList.add('active'); $('btnView2D').classList.remove('active'); };
 $('instrumentSelect').onchange = (e) => state.instrument = e.target.value;
 $('playModeSelect').onchange = (e) => state.playMode = e.target.value;
-$('tuningSelect').onchange = (e) => state.tuning = Number(e.target.value);
+$('scaleSelect').onchange = (e) => state.scale = e.target.value;
 $('reverbSlider').oninput = (e) => { state.reverb = e.target.value / 100; $('reverbVal').textContent = `${e.target.value} %`; if (reverbGain) reverbGain.gain.value = state.reverb; };
-$('aumToggle').onchange = (e) => e.target.checked ? startAumDrone() : stopAumDrone();
+$('arpToggle').onchange = (e) => state.arpeggiator = e.target.checked;
+$('tuningSelect').onchange = (e) => { state.tuning = Number(e.target.value); if (droneOsc) droneOsc.frequency.value = midiToFreq(38); };
+
+$('droneToggle').onchange = (e) => {
+  initAudio();
+  if (e.target.checked) {
+    droneOsc = audioCtx.createOscillator(); droneGain = audioCtx.createGain();
+    droneOsc.type = 'sine'; droneOsc.frequency.value = midiToFreq(38); droneGain.gain.value = 0.14;
+    droneOsc.connect(droneGain); droneGain.connect(masterGain); droneOsc.start();
+  } else if (droneOsc) { droneOsc.stop(); droneOsc = null; }
+};
+
+['rain', 'sea', 'fire'].forEach((type) => {
+  $(`${type}Slider`).oninput = (e) => {
+    initAudio(); $(`${type}Val`).textContent = `${e.target.value} %`;
+    if (ambientNodes[type]) ambientNodes[type].gain.value = (e.target.value / 100) * 0.25;
+  };
+});
 
 const MELODIES = {
   eveningCalm: [
@@ -410,9 +382,13 @@ const MELODIES = {
     { ids: ['3-3'], label: 'F# (3)' }, { ids: ['2-2'], label: 'G (3)' }, { ids: ['2-4', '2-5', '1-5'], label: 'a moll (A–C–E)' },
     { ids: ['2-6'], label: 'H (3)' }, { ids: ['2-5'], label: 'E (4)' }, { ids: ['2-3'], label: 'D (4)' }, { ids: ['2-1'], label: 'C (4)' }
   ],
-  torusPaths: [
-    { ids: ['2-0'], label: 'F (4)' }, { ids: ['2-3'], label: 'D (4)' }, { ids: ['2-4'], label: 'A (3)' },
-    { ids: ['2-3', '2-4', '3-3'], label: 'D dur (D–A–F#)' }, { ids: ['2-3'], label: 'D (4)' }
+  meditation: [
+    { ids: ['2-1'], label: 'C (4)' }, { ids: ['2-2'], label: 'G (3)' }, { ids: ['2-3'], label: 'D (4)' },
+    { ids: ['2-4'], label: 'A (3)' }, { ids: ['2-5'], label: 'E (4)' }, { ids: ['2-4'], label: 'A (3)' }
+  ],
+  cosmic: [
+    { ids: ['2-5'], label: 'E (4)' }, { ids: ['2-6'], label: 'H (3)' }, { ids: ['3-3'], label: 'F# (3)' },
+    { ids: ['2-3'], label: 'D (4)' }, { ids: ['2-4'], label: 'A (3)' }
   ]
 };
 
@@ -434,6 +410,81 @@ $('bpmSlider').oninput = (e) => { state.bpm = Number(e.target.value); $('bpmVal'
 $('btnPlayMelody').onclick = (e) => {
   if (state.melodyTimer) { clearInterval(state.melodyTimer); state.melodyTimer = null; e.target.textContent = '▶ Přehrát'; return; }
   melIdx = 0; startMelodyLoop(); e.target.textContent = '■ Zastavit';
+};
+
+$('sleepSelect').onchange = (e) => {
+  if (state.sleepTimer) clearTimeout(state.sleepTimer);
+  const mins = Number(e.target.value);
+  if (mins > 0 && masterGain) state.sleepTimer = setTimeout(() => masterGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 15), mins * 60000);
+};
+
+$('btnRecLoop').onclick = () => {
+  initAudio();
+  if (!state.isRecordingLoop) {
+    state.isRecordingLoop = true; state.loopStartTime = performance.now(); state.currentEvents = [];
+    $('btnRecLoop').textContent = '■ Uložit stopu'; $('btnRecLoop').classList.add('recording');
+  } else {
+    state.isRecordingLoop = false; $('btnRecLoop').textContent = '● Nahrát smyčku'; $('btnRecLoop').classList.remove('recording');
+    if (state.currentEvents.length) {
+      state.tracks.push({ id: state.tracks.length + 1, events: [...state.currentEvents], duration: Math.max(1500, performance.now() - state.loopStartTime), muted: false });
+      renderTracks(); $('btnPlayLoop').disabled = false; $('btnClearLoops').disabled = false; $('btnExportMidi').disabled = false;
+    }
+  }
+};
+
+function renderTracks() {
+  $('tracksList').innerHTML = '';
+  state.tracks.forEach((tr) => {
+    const div = document.createElement('div'); div.className = 'track-item';
+    div.innerHTML = `<span>Stopa #${tr.id} (${tr.events.length} tónů)</span>`;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = tr.muted ? 'Ztlumeno' : 'Aktivní';
+    b.onclick = () => { tr.muted = !tr.muted; renderTracks(); };
+    div.appendChild(b); $('tracksList').appendChild(div);
+  });
+}
+
+$('btnPlayLoop').onclick = () => {
+  if (state.isPlayingLoops) { state.loopTimers.forEach(clearInterval); state.loopTimers = []; state.isPlayingLoops = false; $('btnPlayLoop').textContent = '▶ Přehrát smyčky'; return; }
+  state.isPlayingLoops = true; $('btnPlayLoop').textContent = '■ Zastavit smyčky';
+  state.tracks.forEach((tr) => {
+    const sched = () => !tr.muted && tr.events.forEach((ev) => setTimeout(() => {
+      if (!tr.muted && state.isPlayingLoops) { const n = state.nodes.find((x) => x.midi === ev.midi); if (n) activateNodes([n], null, 1200); }
+    }, ev.time));
+    sched(); state.loopTimers.push(setInterval(sched, tr.duration));
+  });
+};
+
+$('btnClearLoops').onclick = () => {
+  state.loopTimers.forEach(clearInterval); state.loopTimers = []; state.tracks = []; state.isPlayingLoops = false;
+  renderTracks(); $('btnPlayLoop').disabled = true; $('btnClearLoops').disabled = true; $('btnExportMidi').disabled = true;
+};
+
+$('btnRecWav').onclick = (e) => {
+  initAudio();
+  if (!state.isRecordingWav) {
+    state.wavChunks = []; state.mediaRecorder = new MediaRecorder(destStream.stream);
+    state.mediaRecorder.ondataavailable = (ev) => state.wavChunks.push(ev.data);
+    state.mediaRecorder.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(state.wavChunks, { type: 'audio/wav' })); a.download = 'torus-tonnetz-synth.wav'; a.click(); };
+    state.mediaRecorder.start(); state.isRecordingWav = true; e.target.textContent = '■ Uložit WAV'; e.target.classList.add('recording');
+  } else { state.mediaRecorder.stop(); state.isRecordingWav = false; e.target.textContent = '● Záznam WAV'; e.target.classList.remove('recording'); }
+};
+
+function encodeVarLen(v) {
+  let buf = v & 0x7f; const out = [];
+  while ((v >>= 7)) { buf <<= 8; buf |= (v & 0x7f) | 0x80; }
+  while (true) { out.push(buf & 0xff); if (buf & 0x80) buf >>= 8; else break; }
+  return out;
+}
+
+$('btnExportMidi').onclick = () => {
+  const evs = state.tracks.flatMap((t) => t.events).sort((a, b) => a.time - b.time);
+  if (!evs.length) return;
+  const td = []; let last = 0;
+  evs.forEach((ev) => { const t = Math.round((ev.time / 1000) * 192); td.push(...encodeVarLen(Math.max(0, t - last)), 0x90, ev.midi, 0x50, ...encodeVarLen(96), 0x80, ev.midi, 0x00); last = t; });
+  td.push(0x00, 0xff, 0x2f, 0x00);
+  const len = td.length;
+  const bytes = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60, 0x4d, 0x54, 0x72, 0x6b, (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff, ...td];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/midi' })); a.download = 'torus-tonnetz-synth.mid'; a.click();
 };
 
 buildGrid();
