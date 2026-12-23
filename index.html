@@ -6,19 +6,20 @@
   <meta name="theme-color" content="#0b0f19" />
   <title>Torus Tonnetz Synth — Secret Pattern</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <h1>Torus Tonnetz Synth</h1>
-      <span class="subtitle" data-i18n="subtitle">Šesticípá hvězda harmonií · Osa D–As · 3D Toroid</span>
+      <span class="subtitle" data-i18n="subtitle">Šesticípá hvězda · Tonnetz klávesnice · 3D Toroid</span>
     </div>
     <div class="view-switch">
       <span id="midiStatus" class="midi-badge" data-i18n="midiOff">MIDI: Nepřipojeno</span>
       <button id="btnLang" class="btn">EN / CZ</button>
-      <button id="btnViewStar" class="btn active" data-i18n="viewStar">✡ Hvězda (2D)</button>
-      <button id="btnView3D" class="btn" data-i18n="view3d">◎ Toroid (3D)</button>
+      <button id="btnViewStar" class="btn active" data-i18n="viewStar">✡ Hvězda</button>
+      <button id="btnViewGrid" class="btn" data-i18n="viewGrid">🎹 Tonnetz</button>
+      <button id="btnView3D" class="btn" data-i18n="view3d">◎ Toroid</button>
     </div>
   </header>
 
@@ -28,15 +29,17 @@
         <div class="legend-items">
           <span><i class="dot gold"></i><em data-i18n="legendFifths">Kvinty (♯)</em></span>
           <span><i class="dot blue"></i><em data-i18n="legendFourths">Kvarty (♭)</em></span>
-          <span><i class="dot axis"></i><em data-i18n="legendAxis">Zrcadlová osa D–As</em></span>
+          <span><i class="dot axis"></i><em data-i18n="legendAxis">Osa D–As</em></span>
           <span><i class="dot mirror"></i><em data-i18n="legendMirror">Zrcadlové dvojče</em></span>
         </div>
-        <div id="chordStatus" class="chord-status" data-i18n="ready">Klikněte na libovolný tón hvězdy nebo toroidu</div>
+        <div id="chordStatus" class="chord-status" data-i18n="ready">Klikněte na tón, klávesu nebo stiskněte 1–0, Q, W</div>
       </div>
 
       <div class="canvas-wrapper">
         <canvas id="stage"></canvas>
       </div>
+
+      <div class="keyboard-strip" id="keyboardStrip"></div>
 
       <div class="canvas-hint" id="canvasHint" data-i18n="hint">
         Svislá osa D–As zrcadlí durové akordy (zlatá strana) na jejich mollová dvojčata (modrá strana).
@@ -67,7 +70,7 @@
         <div class="control-row">
           <label for="melodySelect" data-i18n="lblMelody">Výběr sekvence</label>
           <select id="melodySelect">
-            <option value="star" data-i18n="melStar">Putování po hvězdě (Kvinty &amp; Kvarty)</option>
+            <option value="star" data-i18n="melStar">Putování po hvězdě</option>
             <option value="mirror" data-i18n="melMirror">Zrcadlová symetrie D – As</option>
             <option value="evening" data-i18n="melEvening">Večerní klid</option>
           </select>
@@ -133,6 +136,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
