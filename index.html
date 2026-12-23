@@ -4,20 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Torus Tonnetz Synth</title>
+  <title>Torus Tonnetz Synth — Sacred Music Pattern</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <h1>Torus Tonnetz Synth</h1>
-      <span class="subtitle">Interaktivní harmonická tónová mřížka &amp; 3D Toroid</span>
+      <span class="subtitle">Sacred Music Pattern · Zrcadlo D–As · 3D Torus</span>
     </div>
     <div class="view-switch">
-      <span id="midiStatus" class="midi-badge">MIDI: Nepřipojeno</span>
-      <button id="btnView2D" class="btn active">2D Mřížka</button>
-      <button id="btnView3D" class="btn">3D Toroid</button>
+      <button id="btnView2D" class="btn active">2D Síť &amp; Zrcadlo</button>
+      <button id="btnView3D" class="btn">3D Torus</button>
     </div>
   </header>
 
@@ -26,8 +25,9 @@
       <div class="legend-header">
         <div class="legend-items">
           <span><i class="dot active"></i><em>Aktivní tón</em></span>
-          <span><i class="dot major"></i><em>Durový trojzvuk</em></span>
-          <span><i class="dot minor"></i><em>Mollový trojzvuk</em></span>
+          <span><i class="dot major"></i><em>Dur (Zlatá)</em></span>
+          <span><i class="dot minor"></i><em>Moll (Fialová)</em></span>
+          <span><i class="dot axis"></i><em>Osa &amp; Dráha Toru</em></span>
         </div>
         <div id="chordStatus" class="chord-status">Připraveno ke hře</div>
       </div>
@@ -45,20 +45,49 @@
         <button type="button" class="piano-key white" data-pc="5"><span class="piano-key-name">F</span><span class="piano-key-hint">A</span></button>
         <button type="button" class="piano-key black" data-pc="6"><span class="piano-key-name">F#</span><span class="piano-key-hint">4</span></button>
         <button type="button" class="piano-key white" data-pc="7"><span class="piano-key-name">G</span><span class="piano-key-hint">D</span></button>
-        <button type="button" class="piano-key black" data-pc="8"><span class="piano-key-name">G#</span><span class="piano-key-hint">W</span></button>
+        <button type="button" class="piano-key black" data-pc="8"><span class="piano-key-name">As</span><span class="piano-key-hint">W</span></button>
         <button type="button" class="piano-key white" data-pc="9"><span class="piano-key-name">A</span><span class="piano-key-hint">G</span></button>
         <button type="button" class="piano-key black" data-pc="10"><span class="piano-key-name">B</span><span class="piano-key-hint">R</span></button>
         <button type="button" class="piano-key white" data-pc="11"><span class="piano-key-name">H</span><span class="piano-key-hint">J</span></button>
       </div>
 
       <div class="canvas-hint">
-        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) · Klávesy Q–U, A–J, Z–M
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Zrcadlová osa D–As propojuje oba póly 3D Toru.
       </div>
     </section>
 
     <aside class="controls-panel">
       <div class="card">
-        <h2>Zvukový rejstřík &amp; Režim</h2>
+        <h2>Sacred Pattern Skladby</h2>
+        <div class="control-row">
+          <label for="melodySelect">Výběr harmonické dráhy</label>
+          <select id="melodySelect">
+            <option value="torusPaths" selected>1. Torus: Zářící dráhy (F–D–A–F#–D)</option>
+            <option value="mirrorSymmetry">2. Zrcadlová symetrie kolem osy D–As</option>
+            <option value="sacredTriads">3. Skládání akordů (D dur ↔ a moll)</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="bpmSlider">Tempo: <span id="bpmVal">62 BPM</span></label>
+          <input type="range" id="bpmSlider" min="40" max="140" value="62" />
+        </div>
+        <div class="btn-grid two-col" style="margin-bottom:0.65rem;">
+          <button id="btnPlayMelody" class="btn primary">▶ Přehrát dráhu</button>
+          <button id="btnStopMelody" class="btn">■ Zastavit</button>
+        </div>
+        <div class="control-row">
+          <label for="playModeSelect">Režim hry</label>
+          <select id="playModeSelect">
+            <option value="single" selected>Jednotlivé tóny (vrstvení do trojzvuků)</option>
+            <option value="mirror">Zrcadlový dvojzvuk (Tón + protějšek D–As)</option>
+            <option value="major">Durový trojzvuk (Zlatý)</option>
+            <option value="minor">Mollový trojzvuk (Fialový)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Zvukový rejstřík &amp; 432 Hz</h2>
         <div class="control-row">
           <label for="instrumentSelect">Zvukový rejstřík</label>
           <select id="instrumentSelect">
@@ -69,16 +98,8 @@
           </select>
         </div>
         <div class="control-row">
-          <label for="playModeSelect">Režim kliknutí</label>
-          <select id="playModeSelect">
-            <option value="single" selected>Jednotlivé tóny (s detekcí akordů)</option>
-            <option value="major">Durový trojzvuk (Zlatý)</option>
-            <option value="minor">Mollový trojzvuk (Fialový)</option>
-          </select>
-        </div>
-        <div class="control-row">
-          <label for="reverbSlider">Dozvuk (Ozvěna): <span id="reverbVal">60 %</span></label>
-          <input type="range" id="reverbSlider" min="0" max="100" value="60" />
+          <label for="reverbSlider">Dozvuk (Ozvěna): <span id="reverbVal">65 %</span></label>
+          <input type="range" id="reverbSlider" min="0" max="100" value="65" />
         </div>
         <div class="control-row">
           <label for="tuningSelect">Ladění komorního A</label>
@@ -87,30 +108,13 @@
             <option value="440">440 Hz (Standardní)</option>
           </select>
         </div>
-      </div>
-
-      <div class="card">
-        <h2>Relaxační melodie</h2>
-        <div class="control-row">
-          <label for="melodySelect">Výběr melodie</label>
-          <select id="melodySelect">
-            <option value="videoSeq" selected>Harmonická sekvence (Dur &amp; Moll)</option>
-            <option value="calm">Klidné rozklady (Cmaj7 – Am7)</option>
-            <option value="meditation">Meditativní kvinty</option>
-          </select>
-        </div>
-        <div class="control-row">
-          <label for="bpmSlider">Tempo: <span id="bpmVal">68 BPM</span></label>
-          <input type="range" id="bpmSlider" min="40" max="140" value="68" />
-        </div>
-        <div class="btn-grid two-col">
-          <button id="btnPlayMelody" class="btn primary">▶ Přehrát</button>
-          <button id="btnStopMelody" class="btn">■ Zastavit</button>
+        <div class="control-row checkbox-row">
+          <label><input type="checkbox" id="droneToggle" /> <span>Meditační dron D2 (Základní osa)</span></label>
         </div>
       </div>
     </aside>
   </main>
 
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
