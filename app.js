@@ -1,12 +1,12 @@
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
+const BLACK_PCS = [1, 3, 6, 8, 10];
 
-// Presne rozlozeni mrizky z vaseho videa (5 rad po 7 tonech s klavesovymi zkratkami)
 const GRID_LAYOUT = [
-  { startMidi: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] }, // A, E, H, F#, C#, G#, D#
-  { startMidi: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] }, // C#, G#, D#, B, F, C, G
-  { startMidi: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] }, // F, C, G, D, A, E, H
-  { startMidi: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] }, // A, E, H, F#, C#, G#, D#
-  { startMidi: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }  // C#, G#, D#, B, F, C, G
+  { startMidi: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] },
+  { startMidi: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] },
+  { startMidi: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] },
+  { startMidi: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] },
+  { startMidi: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }
 ];
 
 const I18N = {
@@ -65,7 +65,8 @@ const state = {
   tuning: 432, bpm: 68, reverb: 0.6,
   rotX: 0.55, rotY: 0.35, isDown: false, dragMoved: false, lastMouse: { x: 0, y: 0 },
   nodes: [], triangles: [],
-  activeNotes: new Map(), // id -> timestamp rozsviceni
+  activeNotes: new Map(),
+  activePcs: new Map(),
   heldVoices: new Map(),
   ripples: [],
   melodyTimer: null, isRecLoop: false, loopStart: 0, curEvents: [],
@@ -105,7 +106,6 @@ function buildGrid() {
     grid.push(rowNodes);
   });
 
-  // Trojuhelniky mezi sousednimi uzly (durove = zlate, mollove = fialove)
   state.triangles = [];
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 6; c++) {
@@ -116,6 +116,27 @@ function buildGrid() {
       state.triangles.push({ type: 'major', nodes: [a, b, d] });
       state.triangles.push({ type: 'minor', nodes: [b, d, e] });
     }
+  }
+}
+
+function buildPianoKeyboard() {
+  const kb = $('pianoKeyboard');
+  kb.innerHTML = '';
+  for (let pc = 0; pc < 12; pc++) {
+    const keyBtn = document.createElement('button');
+    keyBtn.type = 'button';
+    const isBlack = BLACK_PCS.includes(pc);
+    keyBtn.className = `piano-key ${isBlack ? 'black' : 'white'}`;
+    keyBtn.dataset.pc = pc;
+    const matchNode = state.nodes.find((n) => n.row === 2 && n.pc === pc) || state.nodes.find((n) => n.pc === pc);
+    keyBtn.innerHTML = `<span class="piano-key-name">${NOTE_NAMES[pc]}</span><span class="piano-key-hint">${matchNode ? matchNode.key.toUpperCase() : ''}</span>`;
+    keyBtn.onpointerdown = (e) => {
+      e.preventDefault();
+      if (matchNode) handleNodeTrigger(matchNode, 0.65, true);
+    };
+    keyBtn.onpointerup = () => releaseHeld();
+    keyBtn.onpointerleave = () => releaseHeld();
+    kb.appendChild(keyBtn);
   }
 }
 
@@ -244,6 +265,7 @@ function activateNodes(nodeList, labelOverride = null, vel = 0.65, sustain = fal
 
   nodeList.forEach((n) => {
     state.activeNotes.set(n.id, now);
+    state.activePcs.set(n.pc, now);
     state.ripples.push({ x: n.screenX, y: n.screenY, r: 8, a: 0.9 });
     createdVoices.push(triggerVoice(n.midi, vel, sustain));
 
@@ -257,7 +279,6 @@ function activateNodes(nodeList, labelOverride = null, vel = 0.65, sustain = fal
     state.heldVoices.set('current', createdVoices);
   }
 
-  // Zobrazeni nazvu tonu nebo akordu nahore (jako na videu: "D dur (D-A-F#)", "a moll (A-C-E)", "E (4)")
   const statusEl = $('chordStatus');
   if (labelOverride) {
     statusEl.textContent = labelOverride;
@@ -339,6 +360,15 @@ function isNodeLit(node, now) {
   return now - (state.activeNotes.get(node.id) || 0) < 650;
 }
 
+function syncPianoHighlight(now) {
+  const keys = $('pianoKeyboard').querySelectorAll('.piano-key');
+  keys.forEach((k) => {
+    const pc = Number(k.dataset.pc);
+    const lit = now - (state.activePcs.get(pc) || 0) < 650;
+    k.classList.toggle('lit', lit);
+  });
+}
+
 function render() {
   const w = canvas.parentElement;
   if (canvas.width !== w.clientWidth || canvas.height !== w.clientHeight) resize();
@@ -347,6 +377,8 @@ function render() {
   const now = Date.now();
   const cx = canvas.width / 2;
   const cy = canvas.height / 2;
+
+  syncPianoHighlight(now);
 
   if (state.view === '2d') {
     const hexR = Math.max(18, Math.min((canvas.width - 16) / (9.2 * Math.sqrt(3)), (canvas.height - 16) / 7.8, 44));
@@ -361,7 +393,6 @@ function render() {
       n.z = 0;
     });
 
-    // 1. Sestiuhlenikova mrizka (aktivni tony se modre rozsviti jako na videu)
     state.nodes.forEach((n) => {
       const lit = isNodeLit(n, now);
       drawHex(
@@ -372,7 +403,6 @@ function render() {
       );
     });
 
-    // 2. Trojuhelniky a krouzky akordu (kdyz se rozsviti vsechny 3 vrcholy, rozsviti se cely trojuhelnik)
     state.triangles.forEach((tri) => {
       const [p0, p1, p2] = tri.nodes;
       const allLit = isNodeLit(p0, now) && isNodeLit(p1, now) && isNodeLit(p2, now);
@@ -401,7 +431,6 @@ function render() {
       ctx.stroke();
     });
 
-    // 3. Zvukove vlny
     state.ripples = state.ripples.filter((r) => r.a > 0.02);
     state.ripples.forEach((r) => {
       ctx.beginPath();
@@ -413,7 +442,6 @@ function render() {
       r.a *= 0.94;
     });
 
-    // 4. Nazev tonu + klavesova zkratka uvnitr kazdeho sestiuhleniku (jako na videu)
     state.nodes.forEach((n) => {
       const lit = isNodeLit(n, now);
 
@@ -438,7 +466,6 @@ function render() {
       ctx.fillText(n.key.toUpperCase(), n.screenX, n.screenY + hexR * 0.34);
     });
   } else {
-    // 3D Toroid (stejna mrizka a akordy ohnute do 3D prostoru)
     const R = Math.min(canvas.width, canvas.height) * 0.28;
     const r = R * 0.46;
 
@@ -569,7 +596,6 @@ $('bpmSlider').oninput = (e) => {
   if (state.melodyTimer) startMel();
 };
 
-// Sekvence presne podle vaseho videa (jednotlive tony i rozsviceni D dur a a moll trojzvuku)
 const SEQUENCES = {
   videoSeq: [
     { ids: ['2-5'], label: 'E (4)' },
@@ -757,5 +783,6 @@ if ('serviceWorker' in navigator) {
 }
 
 buildGrid();
+buildPianoKeyboard();
 resize();
 render();
