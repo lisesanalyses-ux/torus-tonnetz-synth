@@ -1,92 +1,83 @@
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
-const STAR_RING = [
-  { index: 0, pc: 2, midi: 62, ring: 'inner', side: 'axis', key: '1' },
-  { index: 1, pc: 9, midi: 57, ring: 'outer', side: 'sharp', key: '2' },
-  { index: 2, pc: 4, midi: 64, ring: 'inner', side: 'sharp', key: '3' },
-  { index: 3, pc: 11, midi: 59, ring: 'outer', side: 'sharp', key: '4' },
-  { index: 4, pc: 6, midi: 66, ring: 'inner', side: 'sharp', key: '5' },
-  { index: 5, pc: 1, midi: 61, ring: 'outer', side: 'sharp', key: '6' },
-  { index: 6, pc: 8, midi: 56, ring: 'inner', side: 'axis', key: '7' },
-  { index: 7, pc: 3, midi: 63, ring: 'outer', side: 'flat', key: '8' },
-  { index: 8, pc: 10, midi: 58, ring: 'inner', side: 'flat', key: '9' },
-  { index: 9, pc: 5, midi: 65, ring: 'outer', side: 'flat', key: '0' },
-  { index: 10, pc: 0, midi: 60, ring: 'inner', side: 'flat', key: 'q' },
-  { index: 11, pc: 7, midi: 67, ring: 'outer', side: 'flat', key: 'w' }
-];
 
 const GRID_ROWS = [
-  { startMidi: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] },
-  { startMidi: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] },
-  { startMidi: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] },
-  { startMidi: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] },
-  { startMidi: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }
+  { startMidi: 57, keys: ['1', '2', '3', '4', '5', '6', '7'] }, // A, E, H, F#, C#, G#, D#
+  { startMidi: 49, keys: ['q', 'w', 'e', 'r', 't', 'y', 'u'] }, // C#, G#, D#, B, F, C, G
+  { startMidi: 53, keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] }, // F, C, G, D, A, E, H
+  { startMidi: 57, keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'] }, // A, E, H, F#, C#, G#, D#
+  { startMidi: 49, keys: [',', '.', '/', '8', '9', '0', '-'] }  // C#, G#, D#, B, F, C, G
 ];
 
 const I18N = {
   cs: {
-    subtitle: 'Šesticípá hvězda · Tonnetz klávesnice · 3D Toroid',
+    subtitle: 'Harmonická tónová síť · Hvězdné patterny · 3D Toroid',
     midiOff: 'MIDI: Nepřipojeno', midiOn: 'MIDI: Připojeno',
-    viewStar: '✡ Hvězda', viewGrid: '🎹 Tonnetz', view3d: '◎ Toroid',
-    legendFifths: 'Kvinty (♯)', legendFourths: 'Kvarty (♭)',
-    legendAxis: 'Osa D–As', legendMirror: 'Zrcadlové dvojče',
-    hint: 'Svislá osa D–As zrcadlí durové akordy (zlatá strana) na jejich mollová dvojčata (modrá strana).',
-    secGeometry: 'Geometrie & Zrcadlení', lblPlayMode: 'Režim hry',
-    modeSingle: 'Jednotlivé tóny', modeChord: 'Trojzvuk (Dur / Moll podle strany)',
-    modeMirror: 'Zrcadlový dvojzvuk (Tón + protějšek)',
-    lblLines: 'Zobrazit kvintové a kvartové linie',
-    lblMirror: 'Zvýraznit zrcadlové dvojče přes osu D–As',
-    secRelax: 'Relaxační melodie', lblMelody: 'Výběr sekvence',
-    melStar: 'Putování po hvězdě', melMirror: 'Zrcadlová symetrie D – As',
-    melEvening: 'Večerní klid', lblBpm: 'Tempo přehrávání',
-    btnPlay: '▶ Přehrát', btnStop: '■ Zastavit',
+    viewGrid: '🎹 Tonnetz Síť', view3d: '◎ 3D Toroid',
+    legendActive: 'Aktivní tón', legendMajor: 'Durový trojzvuk',
+    legendMinor: 'Mollový trojzvuk', legendStar: 'Harmonická hvězda',
+    hint: 'Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Každý tón a pattern postupně skládá 6-cípou hvězdu harmonií.',
+    secPatterns: 'Harmonizační patterny', lblMelody: 'Výběr patternu',
+    patStar: 'Harmonizace do šesticípé hvězdy',
+    patMirror: 'Zrcadlový pattern (Osa D–As)',
+    patEvening: 'Večerní klid (Relaxační rozklad)',
+    lblBpm: 'Tempo přehrávání', btnPlay: '▶ Spustit pattern', btnStop: '■ Zastavit',
+    lblPlayMode: 'Režim harmonizace při hře',
+    modeStar: 'Hvězdná harmonie (Tón + 6-cípý obrazec)',
+    modeChord: 'Harmonický trojzvuk (Dur / Moll)',
+    modeSingle: 'Jednotlivé tóny (s vykreslením stopy)',
+    lblTrail: 'Uchovávat vykreslenou hvězdu v síti',
+    btnClearStar: 'Vymazat vykreslený obrazec',
     secInstrument: 'Zvuk, Ladění 432 Hz & Kulisy', lblInstrument: 'Zvukový rejstřík',
     instPad: 'Jemný relaxační syntezátor', instHarp: 'Harfa',
     instBowl: 'Tibetská mísa', instPiano: 'Elektrické piano',
     lblReverb: 'Dozvuk (Ozvěna)', lblTuning: 'Ladění komorního A',
     tun432: '432 Hz (Relaxační)', tun440: '440 Hz (Standardní)',
-    lblDrone: 'Podkladový meditační dron (D2 / Óm)',
+    lblDrone: 'Podkladový meditační dron (D2)',
     lblRain: 'Déšť', lblSea: 'Šumění moře',
     secLooper: 'Looper & Export', btnRecLoop: '● Nahrát', btnSaveLoop: '■ Uložit',
     btnPlayLoop: '▶ Přehrát', btnStopLoop: '■ Zastavit', btnClearLoops: 'Smazat',
     btnWav: '● Záznam WAV', btnSaveWav: '■ Uložit WAV', btnMidi: 'Stáhnout MIDI',
-    ready: 'Klikněte na tón, klávesu nebo stiskněte 1–0, Q, W'
+    ready: 'Hrajte na síť nebo spusťte pattern pro harmonizaci do hvězdy'
   },
   en: {
-    subtitle: 'Six-Pointed Star · Tonnetz Keyboard · 3D Toroid',
+    subtitle: 'Harmonic Tone Lattice · Star Patterns · 3D Toroid',
     midiOff: 'MIDI: Disconnected', midiOn: 'MIDI: Connected',
-    viewStar: '✡ Star', viewGrid: '🎹 Tonnetz', view3d: '◎ Toroid',
-    legendFifths: 'Fifths (♯)', legendFourths: 'Fourths (♭)',
-    legendAxis: 'D–Ab Axis', legendMirror: 'Mirror Twin',
-    hint: 'The vertical D–Ab axis mirrors Major chords (gold side) onto their Minor twins (blue side).',
-    secGeometry: 'Geometry & Mirroring', lblPlayMode: 'Play Mode',
-    modeSingle: 'Single Notes', modeChord: 'Triad (Major / Minor by side)',
-    modeMirror: 'Mirror Dyad (Note + Twin)',
-    lblLines: 'Show Fifths & Fourths lines',
-    lblMirror: 'Highlight mirror twin across D–Ab axis',
-    secRelax: 'Relaxing Melody', lblMelody: 'Select Sequence',
-    melStar: 'Star Journey', melMirror: 'D – Ab Mirror Symmetry',
-    melEvening: 'Evening Calm', lblBpm: 'Playback Tempo',
-    btnPlay: '▶ Play', btnStop: '■ Stop',
+    viewGrid: '🎹 Tonnetz Grid', view3d: '◎ 3D Toroid',
+    legendActive: 'Active Note', legendMajor: 'Major Triad',
+    legendMinor: 'Minor Triad', legendStar: 'Harmonic Star',
+    hint: 'Fifths (→) · Major Thirds (↘) · Minor Thirds (↗) | Every note & pattern weaves a 6-pointed star of harmonies.',
+    secPatterns: 'Harmonizing Patterns', lblMelody: 'Select Pattern',
+    patStar: 'Harmonize into Six-Pointed Star',
+    patMirror: 'Mirror Pattern (D–Ab Axis)',
+    patEvening: 'Evening Calm (Relaxing Arpeggio)',
+    lblBpm: 'Playback Tempo', btnPlay: '▶ Start Pattern', btnStop: '■ Stop',
+    lblPlayMode: 'Harmonization Mode',
+    modeStar: 'Star Harmony (Note + 6-Pointed Pattern)',
+    modeChord: 'Harmonic Triad (Major / Minor)',
+    modeSingle: 'Single Notes (with Pattern Trail)',
+    lblTrail: 'Keep woven star pattern on grid',
+    btnClearStar: 'Clear Woven Pattern',
     secInstrument: 'Sound, 432 Hz Tuning & Ambience', lblInstrument: 'Sound Preset',
     instPad: 'Soft Ambient Pad Synth', instHarp: 'Harp',
     instBowl: 'Tibetan Singing Bowl', instPiano: 'Electric Piano',
     lblReverb: 'Reverb (Echo)', lblTuning: 'Concert A Tuning',
     tun432: '432 Hz (Relaxing)', tun440: '440 Hz (Standard)',
-    lblDrone: 'Background Meditation Drone (D2 / Om)',
+    lblDrone: 'Background Meditation Drone (D2)',
     lblRain: 'Rain', lblSea: 'Ocean Waves',
     secLooper: 'Looper & Export', btnRecLoop: '● Record', btnSaveLoop: '■ Save',
     btnPlayLoop: '▶ Play', btnStopLoop: '■ Stop', btnClearLoops: 'Clear',
     btnWav: '● Record WAV', btnSaveWav: '■ Save WAV', btnMidi: 'Download MIDI',
-    ready: 'Click any note, key button or press 1–0, Q, W'
+    ready: 'Play the lattice or run a pattern to harmonize into a star'
   }
 };
 
 const state = {
-  lang: 'cs', midiConnected: false, view: 'star', instrument: 'pad', playMode: 'chord',
-  showLines: true, showMirror: true, tuning: 432, bpm: 64, reverb: 0.6,
+  lang: 'cs', midiConnected: false, view: 'grid', instrument: 'pad', playMode: 'star',
+  keepTrail: true, tuning: 432, bpm: 64, reverb: 0.6,
   rotX: 0.55, rotY: 0.35, rotSens: 0.0084, isDown: false, heldId: null,
-  lastMouse: { x: 0, y: 0 }, selNode: null, mirNode: null,
-  active: new Map(), heldVoices: new Map(), ripples: [], nodes: [], gridNodes: [],
+  lastMouse: { x: 0, y: 0 }, selNode: null, starNeighbors: [],
+  wovenNodes: new Set(), wovenEdges: [],
+  active: new Map(), heldVoices: new Map(), ripples: [], nodes: [], triangles: [],
   melodyTimer: null, isRecLoop: false, loopStart: 0, curEvents: [],
   tracks: [], loopTimers: [], isPlayingLoops: false, isRecWav: false,
   recorder: null, wavChunks: []
@@ -96,55 +87,47 @@ let audioCtx, masterGain, compressor, reverbNode, reverbGain, destStream, droneO
 const ambient = {};
 const $ = (id) => document.getElementById(id);
 
-function buildNodes() {
-  state.nodes = STAR_RING.map((item) => ({
-    ...item, id: `s-${item.index}`,
-    name: item.pc === 8 ? 'As' : NOTE_NAMES[item.pc],
-    mirrorPc: (4 - item.pc + 12) % 12,
-    screenX: 0, screenY: 0, z: 0
-  }));
-
-  state.gridNodes = [];
+function buildGrid() {
+  state.nodes = [];
+  const map = [];
   GRID_ROWS.forEach((rowDef, r) => {
+    const rowArr = [];
     for (let c = 0; c < 7; c++) {
       const pc = (rowDef.startMidi + c * 7) % 12;
-      const side = [2, 8].includes(pc) ? 'axis' : [9, 4, 11, 6, 1].includes(pc) ? 'sharp' : 'flat';
-      state.gridNodes.push({
-        id: `g-${r}-${c}`, row: r, col: c, pc,
+      const n = {
+        id: `${r}-${c}`, row: r, col: c, pc,
         midi: 48 + pc + (r < 2 ? 12 : 0),
         name: NOTE_NAMES[pc], key: rowDef.keys[c],
-        side, mirrorPc: (4 - pc + 12) % 12,
         screenX: 0, screenY: 0, z: 0
-      });
+      };
+      state.nodes.push(n);
+      rowArr.push(n);
     }
+    map.push(rowArr);
   });
+
+  state.triangles = [];
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 6; c++) {
+      state.triangles.push({ type: 'major', nodes: [map[r][c], map[r][c + 1], map[r + 1][c]] });
+      state.triangles.push({ type: 'minor', nodes: [map[r][c + 1], map[r + 1][c], map[r + 1][c + 1]] });
+    }
+  }
 }
 
-function buildKeyboardStrip() {
-  const strip = $('keyboardStrip');
-  strip.innerHTML = '';
-  state.nodes.forEach((n) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `key-btn ${n.side}`;
-    btn.dataset.idx = n.index;
-    btn.innerHTML = `<span class="key-note">${n.name}</span><span class="key-shortcut">${n.key.toUpperCase()}</span>`;
-    btn.onpointerdown = (e) => { e.preventDefault(); playNode(n, 0.65, true); };
-    btn.onpointerup = () => releaseHeld();
-    btn.onpointerleave = () => releaseHeld();
-    strip.appendChild(btn);
+function getSixStarNeighbors(node) {
+  // 6 sousednich uzlu v sestiuhlenikove Tonnetz siti tvori kolem stredu pravidelnou sesticípou hvezdu
+  const offsets = [
+    [-1, 0], [-1, 1],
+    [0, -1], [0, 1],
+    [1, -1], [1, 0]
+  ];
+  const found = [];
+  offsets.forEach(([dr, dc]) => {
+    const nb = state.nodes.find((x) => x.row === node.row + dr && x.col === node.col + dc);
+    if (nb) found.push(nb);
   });
-}
-
-function syncKeyboardHighlight() {
-  const btns = $('keyboardStrip').querySelectorAll('.key-btn');
-  btns.forEach((b) => {
-    const idx = Number(b.dataset.idx);
-    const isSel = state.selNode && state.selNode.pc === state.nodes[idx].pc;
-    const isMir = state.showMirror && state.mirNode && state.mirNode.pc === state.nodes[idx].pc && !isSel;
-    b.classList.toggle('active', Boolean(isSel));
-    b.classList.toggle('mirror', Boolean(isMir));
-  });
+  return found;
 }
 
 function applyLang(lang) {
@@ -209,16 +192,13 @@ const midiToFreq = (m) => state.tuning * Math.pow(2, (m - 69) / 12);
 function updateStatus() {
   const el = $('chordStatus');
   if (!state.selNode) { el.textContent = I18N[state.lang].ready; return; }
-  const n = state.selNode, m = state.mirNode, isFlat = n.side === 'flat';
-  const t1 = NOTE_NAMES[(n.pc + (isFlat ? 3 : 4)) % 12], f1 = NOTE_NAMES[(n.pc + 7) % 12];
+  const n = state.selNode;
+  const m3 = NOTE_NAMES[(n.pc + 3) % 12], p5 = NOTE_NAMES[(n.pc + 7) % 12];
+  const starCount = state.wovenNodes.size;
   if (state.lang === 'cs') {
-    const c1 = isFlat ? `${n.name.toLowerCase()} moll (${n.name}–${t1}–${f1})` : `${n.name} dur (${n.name}–${t1}–${f1})`;
-    const c2 = m && m.pc !== n.pc ? ` ↔ Zrcadlo: ${isFlat ? `${m.name} dur` : `${m.name.toLowerCase()} moll`}` : ' (Osa symetrie D–As)';
-    el.textContent = c1 + c2;
+    el.textContent = `${n.name.toLowerCase()} moll (${n.name}–${m3}–${p5}) · Harmonizováno uzlů: ${starCount}`;
   } else {
-    const c1 = isFlat ? `${n.name} Minor (${n.name}–${t1}–${f1})` : `${n.name} Major (${n.name}–${t1}–${f1})`;
-    const c2 = m && m.pc !== n.pc ? ` ↔ Mirror: ${isFlat ? `${m.name} Major` : `${m.name} Minor`}` : ' (D–Ab Axis)';
-    el.textContent = c1 + c2;
+    el.textContent = `${n.name} minor (${n.name}–${m3}–${p5}) · Harmonized nodes: ${starCount}`;
   }
 }
 
@@ -252,7 +232,7 @@ function triggerVoice(midi, vel = 0.65, sustain = false) {
   }
 
   vGain.gain.setValueAtTime(0.0001, now);
-  vGain.gain.linearRampToValueAtTime(vel * 0.4, now + (state.instrument === 'bowl' ? 0.16 : 0.04));
+  vGain.gain.linearRampToValueAtTime(vel * 0.38, now + (state.instrument === 'bowl' ? 0.16 : 0.04));
   const dur = state.instrument === 'bowl' ? 4.2 : 2.6;
   if (!sustain) vGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
@@ -277,23 +257,44 @@ function releaseHeld() {
 
 function playNode(node, vel = 0.65, sustain = false) {
   if (!node) return;
-  const mir = state.nodes.find((n) => n.pc === node.mirrorPc);
+  const neighbors = getSixStarNeighbors(node);
+  state.starNeighbors = neighbors;
+
+  if (!state.keepTrail) {
+    state.wovenNodes.clear();
+    state.wovenEdges = [];
+  }
+
+  if (state.selNode && state.selNode.id !== node.id) {
+    state.wovenEdges.push({ from: state.selNode.id, to: node.id, color: 'rgba(244,63,94,0.75)' });
+  }
+  state.wovenNodes.add(node.id);
+
   let notes = [node.midi];
-  if (state.playMode === 'chord') notes = [node.midi, node.midi + (node.side === 'flat' ? 3 : 4), node.midi + 7];
-  else if (state.playMode === 'mirror' && mir) notes = mir.midi === node.midi ? [node.midi, node.midi + 7] : [node.midi, mir.midi];
+  if (state.playMode === 'chord') {
+    notes = [node.midi, node.midi + 3, node.midi + 7];
+  } else if (state.playMode === 'star') {
+    notes = [node.midi, node.midi + 4, node.midi + 7];
+    neighbors.forEach((nb) => {
+      state.wovenNodes.add(nb.id);
+      state.wovenEdges.push({ from: node.id, to: nb.id, color: 'rgba(56,189,248,0.42)' });
+    });
+  }
+
+  if (state.wovenEdges.length > 90) {
+    state.wovenEdges = state.wovenEdges.slice(-90);
+  }
 
   const voices = notes.map((m) => triggerVoice(m, vel, sustain));
   if (sustain) { releaseHeld(); state.heldVoices.set(node.id, voices); }
 
-  state.selNode = node; state.mirNode = mir || null;
+  state.selNode = node;
   state.active.set(node.id, Date.now());
-  if (mir && state.showMirror) state.active.set(mir.id, Date.now());
   updateStatus();
-  syncKeyboardHighlight();
-  state.ripples.push({ x: node.screenX, y: node.screenY, r: 10, a: 0.9, c: node.side === 'flat' ? '56,189,248' : '251,191,36' });
+  state.ripples.push({ x: node.screenX, y: node.screenY, r: 8, a: 0.9 });
 
   if (state.isRecLoop) {
-    notes.forEach((m) => state.curEvents.push({ midi: m, pc: node.pc, time: performance.now() - state.loopStart }));
+    notes.forEach((m) => state.curEvents.push({ midi: m, id: node.id, time: performance.now() - state.loopStart }));
   }
 }
 
@@ -322,24 +323,15 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-function drawHex(x, y, rad, fill, stroke, lw = 1.4, rotOffset = -Math.PI / 2) {
+function drawHex(x, y, rad, fill, stroke, lw = 1.2) {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i + rotOffset;
+    const a = (Math.PI / 3) * i - Math.PI / 6;
     i === 0 ? ctx.moveTo(x + rad * Math.cos(a), y + rad * Math.sin(a)) : ctx.lineTo(x + rad * Math.cos(a), y + rad * Math.sin(a));
   }
   ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke();
-}
-
-function drawPath(indices, color, lw = 2.2) {
-  ctx.beginPath();
-  indices.forEach((idx, i) => {
-    const n = state.nodes[idx];
-    i === 0 ? ctx.moveTo(n.screenX, n.screenY) : ctx.lineTo(n.screenX, n.screenY);
-  });
-  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
 }
 
 function render() {
@@ -348,86 +340,105 @@ function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const now = Date.now(), cx = canvas.width / 2, cy = canvas.height / 2;
 
-  if (state.view === 'star') {
-    const baseR = Math.min(canvas.width, canvas.height) * 0.21;
-    const hexR = Math.max(17, baseR * 0.36);
-    drawHex(cx, cy, baseR * 0.72, 'rgba(15,23,42,0.6)', 'rgba(148,163,184,0.35)', 1.5);
-
-    state.nodes.forEach((n) => {
-      const a = -Math.PI / 2 + (n.index * Math.PI) / 6;
-      const r = n.ring === 'inner' ? baseR * 1.15 : baseR * 1.92;
-      n.screenX = cx + r * Math.cos(a); n.screenY = cy + r * Math.sin(a); n.z = 0;
-    });
-
-    drawPath([1, 5, 9, 1], 'rgba(251,191,36,0.22)', 1.3);
-    drawPath([3, 7, 11, 3], 'rgba(56,189,248,0.22)', 1.3);
-
-    if (state.showLines) {
-      drawPath([0, 1, 2, 3, 4, 5, 6], 'rgba(251,191,36,0.68)', 2.2);
-      drawPath([0, 11, 10, 9, 8, 7, 6], 'rgba(56,189,248,0.68)', 2.2);
-    }
-
-    ctx.save(); ctx.setLineDash([5, 5]);
-    ctx.beginPath();
-    ctx.moveTo(state.nodes[0].screenX, state.nodes[0].screenY - hexR * 1.2);
-    ctx.lineTo(state.nodes[6].screenX, state.nodes[6].screenY + hexR * 1.2);
-    ctx.strokeStyle = 'rgba(244,63,94,0.75)'; ctx.lineWidth = 1.6; ctx.stroke();
-
-    if (state.showMirror && state.selNode && state.mirNode && state.selNode.pc !== state.mirNode.pc) {
-      ctx.beginPath();
-      ctx.moveTo(state.selNode.screenX, state.selNode.screenY);
-      ctx.lineTo(state.mirNode.screenX, state.mirNode.screenY);
-      ctx.strokeStyle = 'rgba(192,132,252,0.85)'; ctx.lineWidth = 2; ctx.stroke();
-    }
-    ctx.restore();
-
-    state.ripples = state.ripples.filter((r) => r.a > 0.02);
-    state.ripples.forEach((r) => {
-      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${r.c},${r.a})`; ctx.lineWidth = 2; ctx.stroke();
-      r.r += 1.6; r.a *= 0.95;
-    });
-
-    state.nodes.forEach((n) => {
-      const isSel = state.selNode && state.selNode.pc === n.pc;
-      const isMir = state.showMirror && state.mirNode && state.mirNode.pc === n.pc && !isSel;
-      const isAct = state.heldVoices.has(n.id) || now - (state.active.get(n.id) || 0) < 480;
-      let fill = '#111827', stroke = n.side === 'axis' ? '#f43f5e' : n.side === 'sharp' ? '#fbbf24' : '#38bdf8';
-      if (isSel || isAct) fill = n.side === 'flat' ? 'rgba(56,189,248,0.35)' : 'rgba(251,191,36,0.35)';
-      else if (isMir) { fill = 'rgba(192,132,252,0.28)'; stroke = '#c084fc'; }
-
-      drawHex(n.screenX, n.screenY, hexR, fill, stroke, isSel || isMir ? 2.4 : 1.5);
-      ctx.fillStyle = '#f8fafc'; ctx.font = `700 ${Math.max(11, Math.round(hexR * 0.48))}px system-ui`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(n.name, n.screenX, n.screenY - hexR * 0.14);
-      ctx.fillStyle = '#94a3b8'; ctx.font = `${Math.max(9, Math.round(hexR * 0.32))}px system-ui`;
-      ctx.fillText(n.key.toUpperCase(), n.screenX, n.screenY + hexR * 0.34);
-    });
-  } else if (state.view === 'grid') {
+  if (state.view === 'grid') {
     const hexR = Math.max(16, Math.min((canvas.width - 16) / (9.2 * Math.sqrt(3)), (canvas.height - 16) / 7.8, 42));
     const hexW = Math.sqrt(3) * hexR, hexH = 1.5 * hexR;
     const startX = (canvas.width - 8 * hexW) / 2, startY = (canvas.height - 4 * hexH) / 2;
 
-    state.gridNodes.forEach((n) => {
+    state.nodes.forEach((n) => {
       n.screenX = startX + (n.col + n.row * 0.5) * hexW;
       n.screenY = startY + n.row * hexH;
+      n.z = 0;
+    });
+
+    // 1. Zakladni sestiuhlenikova Tonnetz sit
+    state.nodes.forEach((n) => {
+      const isWoven = state.wovenNodes.has(n.id);
+      drawHex(
+        n.screenX, n.screenY, hexR,
+        isWoven ? 'rgba(56,189,248,0.12)' : 'rgba(15,23,42,0.45)',
+        isWoven ? 'rgba(56,189,248,0.65)' : 'rgba(51,65,85,0.75)',
+        isWoven ? 1.5 : 1.15
+      );
+    });
+
+    // 2. Zlate a fialove trojzvukove krouzky
+    state.triangles.forEach((tri) => {
+      const tx = (tri.nodes[0].screenX + tri.nodes[1].screenX + tri.nodes[2].screenX) / 3;
+      const ty = (tri.nodes[0].screenY + tri.nodes[1].screenY + tri.nodes[2].screenY) / 3;
+      const isHi = state.selNode && tri.nodes.some((n) => n.id === state.selNode.id);
+      ctx.beginPath(); ctx.arc(tx, ty, hexR * 0.24, 0, Math.PI * 2);
+      ctx.strokeStyle = tri.type === 'major'
+        ? (isHi ? '#fbbf24' : 'rgba(217,155,38,0.55)')
+        : (isHi ? '#a78bfa' : 'rgba(139,92,246,0.55)');
+      ctx.fillStyle = isHi ? (tri.type === 'major' ? 'rgba(251,191,36,0.25)' : 'rgba(167,139,250,0.25)') : 'transparent';
+      ctx.lineWidth = isHi ? 2.1 : 1.2;
+      ctx.fill(); ctx.stroke();
+    });
+
+    // 3. Vykresleni harmonizovanych linii (sesticipe hvezdy v siti)
+    state.wovenEdges.forEach((edge) => {
+      const a = state.nodes.find((x) => x.id === edge.from);
+      const b = state.nodes.find((x) => x.id === edge.to);
+      if (a && b) {
+        ctx.beginPath();
+        ctx.moveTo(a.screenX, a.screenY);
+        ctx.lineTo(b.screenX, b.screenY);
+        ctx.strokeStyle = edge.color;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    });
+
+    // 4. Aktualni 6-cipa hvezda kolem aktivniho tonu
+    if (state.selNode && state.starNeighbors.length >= 6) {
+      const s = state.starNeighbors;
+      // Dva prekryte trojuhelniky tvori sesticípou hvezdu kolem aktivniho tonu
+      const tri1 = [s[0], s[3], s[4]];
+      const tri2 = [s[1], s[2], s[5]];
+      [tri1, tri2].forEach((pts, idx) => {
+        ctx.beginPath();
+        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.screenX, p.screenY) : ctx.lineTo(p.screenX, p.screenY));
+        ctx.closePath();
+        ctx.strokeStyle = idx === 0 ? 'rgba(251,191,36,0.85)' : 'rgba(56,189,248,0.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+
+    // 5. Zvukove vlny
+    state.ripples = state.ripples.filter((r) => r.a > 0.02);
+    state.ripples.forEach((r) => {
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(56,189,248,${r.a})`; ctx.lineWidth = 2; ctx.stroke();
+      r.r += 1.5; r.a *= 0.95;
+    });
+
+    // 6. Popisky tonu
+    state.nodes.forEach((n) => {
       const isSel = state.selNode && state.selNode.id === n.id;
       const isAct = state.heldVoices.has(n.id) || now - (state.active.get(n.id) || 0) < 480;
-      const fill = isSel || isAct ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.55)';
-      const stroke = isSel || isAct ? '#38bdf8' : 'rgba(51,65,85,0.8)';
-      drawHex(n.screenX, n.screenY, hexR * 0.96, fill, stroke, 1.3, -Math.PI / 6);
+      const isNb = state.starNeighbors.some((x) => x.id === n.id);
 
-      ctx.fillStyle = isSel || isAct ? '#38bdf8' : '#e2e8f0';
-      ctx.font = `700 ${Math.max(10, Math.round(hexR * 0.38))}px system-ui`;
+      if (isSel || isAct) {
+        ctx.beginPath(); ctx.arc(n.screenX, n.screenY, hexR * 0.44, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56,189,248,0.25)'; ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.8; ctx.stroke();
+      } else if (isNb) {
+        ctx.beginPath(); ctx.arc(n.screenX, n.screenY, hexR * 0.36, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(244,63,94,0.75)'; ctx.lineWidth = 1.3; ctx.stroke();
+      }
+
+      ctx.fillStyle = isSel || isAct ? '#38bdf8' : isNb ? '#fda4af' : '#e2e8f0';
+      ctx.font = `600 ${Math.max(10, Math.round(hexR * 0.38))}px system-ui`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(n.name, n.screenX, n.screenY - hexR * 0.14);
-      ctx.fillStyle = '#94a3b8'; ctx.font = `${Math.max(8, Math.round(hexR * 0.25))}px system-ui`;
-      ctx.fillText(n.key.toUpperCase(), n.screenX, n.screenY + hexR * 0.34);
+      ctx.fillText(n.name, n.screenX, n.screenY);
     });
   } else {
-    const R = Math.min(canvas.width, canvas.height) * 0.28, r = R * 0.48;
+    // 3D Toroid s harmonizovanymi liniemi
+    const R = Math.min(canvas.width, canvas.height) * 0.28, r = R * 0.46;
     const proj = state.nodes.map((n) => {
-      const u = (n.index / 12) * Math.PI * 2, v = (n.ring === 'inner' ? 0 : Math.PI) + u * 2;
+      const u = (n.col / 7) * Math.PI * 2, v = (n.row / 5) * Math.PI * 2;
       const x = (R + r * Math.cos(v)) * Math.cos(u), y = (R + r * Math.cos(v)) * Math.sin(u), z = r * Math.sin(v);
       const y1 = y * Math.cos(state.rotX) - z * Math.sin(state.rotX), z1 = y * Math.sin(state.rotX) + z * Math.cos(state.rotX);
       const x2 = x * Math.cos(state.rotY) + z1 * Math.sin(state.rotY), z2 = -x * Math.sin(state.rotY) + z1 * Math.cos(state.rotY);
@@ -436,19 +447,22 @@ function render() {
       return { n, sc };
     });
 
-    if (state.showLines) {
-      drawPath([0, 1, 2, 3, 4, 5, 6], 'rgba(251,191,36,0.68)', 2);
-      drawPath([0, 11, 10, 9, 8, 7, 6], 'rgba(56,189,248,0.68)', 2);
-    }
+    state.wovenEdges.forEach((edge) => {
+      const a = state.nodes.find((x) => x.id === edge.from);
+      const b = state.nodes.find((x) => x.id === edge.to);
+      if (a && b) {
+        ctx.beginPath(); ctx.moveTo(a.screenX, a.screenY); ctx.lineTo(b.screenX, b.screenY);
+        ctx.strokeStyle = edge.color; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+    });
 
     proj.sort((a, b) => b.n.z - a.n.z).forEach(({ n, sc }) => {
-      const isSel = state.selNode && state.selNode.pc === n.pc;
-      const isMir = state.showMirror && state.mirNode && state.mirNode.pc === n.pc && !isSel;
-      const isAct = now - (state.active.get(n.id) || 0) < 480;
-      ctx.beginPath(); ctx.arc(n.screenX, n.screenY, 22 * sc, 0, Math.PI * 2);
-      ctx.fillStyle = isSel || isAct ? '#0284c7' : isMir ? '#7e22ce' : '#1e293b'; ctx.fill();
-      ctx.lineWidth = isSel || isMir ? 2.4 : 1.5;
-      ctx.strokeStyle = n.side === 'axis' ? '#f43f5e' : n.side === 'sharp' ? '#fbbf24' : '#38bdf8'; ctx.stroke();
+      const isSel = state.selNode && state.selNode.id === n.id;
+      const isWoven = state.wovenNodes.has(n.id);
+      ctx.beginPath(); ctx.arc(n.screenX, n.screenY, 21 * sc, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? '#0284c7' : isWoven ? '#1e3a8a' : '#1e293b'; ctx.fill();
+      ctx.lineWidth = isSel ? 2.4 : 1.4;
+      ctx.strokeStyle = isSel ? '#7dd3fc' : isWoven ? '#f43f5e' : '#38bdf8'; ctx.stroke();
       ctx.fillStyle = '#f8fafc'; ctx.font = `bold ${Math.max(10, Math.round(12 * sc))}px system-ui`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n.name, n.screenX, n.screenY);
     });
@@ -456,14 +470,10 @@ function render() {
   requestAnimationFrame(render);
 }
 
-function getActiveList() {
-  return state.view === 'grid' ? state.gridNodes : state.nodes;
-}
-
 function closestNode(x, y) {
   const rect = canvas.getBoundingClientRect();
-  let best = null, minD = 38;
-  getActiveList().forEach((n) => {
+  let best = null, minD = 36;
+  state.nodes.forEach((n) => {
     const d = Math.hypot(n.screenX - (x - rect.left), n.screenY - (y - rect.top));
     if (d < minD) { minD = d; best = n; }
   });
@@ -491,22 +501,17 @@ window.onpointermove = (e) => {
 window.onpointerup = () => { if (state.isDown) { state.isDown = false; state.heldId = null; releaseHeld(); } };
 window.onkeydown = (e) => {
   if (!e.repeat) {
-    const n = getActiveList().find((x) => x.key === e.key.toLowerCase());
+    const n = state.nodes.find((x) => x.key === e.key.toLowerCase());
     if (n) playNode(n, 0.65, false);
   }
 };
 
-function setView(v, btnId) {
-  state.view = v;
-  ['btnViewStar', 'btnViewGrid', 'btnView3D'].forEach((id) => $(id).classList.toggle('active', id === btnId));
-}
-$('btnViewStar').onclick = () => setView('star', 'btnViewStar');
-$('btnViewGrid').onclick = () => setView('grid', 'btnViewGrid');
-$('btnView3D').onclick = () => setView('3d', 'btnView3D');
-
+$('btnViewGrid').onclick = () => { state.view = 'grid'; $('btnViewGrid').classList.add('active'); $('btnView3D').classList.remove('active'); };
+$('btnView3D').onclick = () => { state.view = '3d'; $('btnView3D').classList.add('active'); $('btnViewGrid').classList.remove('active'); };
 $('playModeSelect').onchange = (e) => state.playMode = e.target.value;
-$('showLinesToggle').onchange = (e) => state.showLines = e.target.checked;
-$('showMirrorToggle').onchange = (e) => state.showMirror = e.target.checked;
+$('keepTrailToggle').onchange = (e) => state.keepTrail = e.target.checked;
+$('btnClearStar').onclick = () => { state.wovenNodes.clear(); state.wovenEdges = []; state.selNode = null; state.starNeighbors = []; updateStatus(); };
+
 $('instrumentSelect').onchange = (e) => state.instrument = e.target.value;
 $('reverbSlider').oninput = (e) => { state.reverb = e.target.value / 100; $('reverbVal').textContent = `${e.target.value} %`; if (reverbGain) reverbGain.gain.value = state.reverb; };
 $('bpmSlider').oninput = (e) => { state.bpm = Number(e.target.value); $('bpmVal').textContent = `${state.bpm} BPM`; if (state.melodyTimer) startMel(); };
@@ -526,12 +531,22 @@ $('droneToggle').onchange = (e) => {
   $(`${t}Slider`).oninput = (e) => { initAudio(); $(`${t}Val`).textContent = `${e.target.value} %`; if (ambient[t]) ambient[t].gain.value = (e.target.value / 100) * 0.25; };
 });
 
-const PATHS = { star: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], mirror: [1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 0, 6], evening: [10, 11, 1, 2, 10, 9, 8, 0] };
+// Harmonizacni patterny, ktere postupne skládaji 6-cipou hvezdu kolem stredu site
+const PATTERNS = {
+  starBuild: ['2-3', '1-3', '1-4', '2-4', '3-3', '3-2', '2-2', '2-3'], // Sesticipe obejiti stredu D (2-3)
+  mirrorAxis: ['2-3', '2-4', '2-2', '1-4', '3-2', '0-5', '4-1', '2-3'], // Zrcadleni pres osu D-As
+  evening: ['1-0', '0-1', '1-2', '0-4', '2-4', '2-5', '1-5', '1-1']
+};
+
 let melIdx = 0;
 function startMel() {
   if (state.melodyTimer) clearInterval(state.melodyTimer);
-  const p = PATHS[$('melodySelect').value];
-  const step = () => { playNode(state.nodes[p[melIdx % p.length]], 0.58, false); melIdx++; };
+  const p = PATTERNS[$('melodySelect').value];
+  const step = () => {
+    const n = state.nodes.find((x) => x.id === p[melIdx % p.length]);
+    if (n) playNode(n, 0.58, false);
+    melIdx++;
+  };
   step();
   state.melodyTimer = setInterval(step, Math.round(60000 / state.bpm));
 }
@@ -572,7 +587,7 @@ $('btnPlayLoop').onclick = () => {
   state.tracks.forEach((tr) => {
     const run = () => !tr.muted && tr.events.forEach((ev) => setTimeout(() => {
       if (state.isPlayingLoops && !tr.muted) {
-        const n = state.nodes.find((x) => x.pc === ev.pc);
+        const n = state.nodes.find((x) => x.id === ev.id);
         if (n) playNode(n, 0.55, false);
       }
     }, ev.time));
@@ -634,7 +649,7 @@ $('btnExportMidi').onclick = () => {
   ];
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/midi' }));
-  a.download = 'torus-tonnetz-star.mid';
+  a.download = 'torus-tonnetz-pattern.mid';
   a.click();
 };
 
@@ -642,7 +657,6 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
-buildNodes();
-buildKeyboardStrip();
+buildGrid();
 resize();
 render();
