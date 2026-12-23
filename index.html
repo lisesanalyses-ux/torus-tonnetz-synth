@@ -24,53 +24,40 @@
 
   <main class="layout">
     <section class="canvas-panel">
+      <div class="legend-bar">
+        <div class="legend-items">
+          <span><i class="dot active"></i> <span data-i18n="legendActive">Aktivní tón</span></span>
+          <span><i class="dot major"></i> <span data-i18n="legendMajor">Durový trojzvuk</span></span>
+          <span><i class="dot minor"></i> <span data-i18n="legendMinor">Mollový trojzvuk</span></span>
+        </div>
+        <div id="chordStatus" class="chord-status" data-i18n="ready">Připraveno ke hře</div>
+      </div>
+
       <canvas id="stage"></canvas>
+
       <div class="canvas-hint" id="canvasHint" data-i18n="hint">
-        Klikněte na tóny, použijte klávesnici (Q–P, A–L, Z–M) nebo připojte MIDI kontrolér. V 3D režimu táhněte myší pro otáčení.
+        Kvinty (→) · Velké tercie (↘) · Malé tercie (↗) | Klikněte na tón pro zvuk i akordy.
       </div>
     </section>
 
     <aside class="controls-panel">
       <div class="card">
-        <h2 data-i18n="secInstrument">Nástroj &amp; Stupnice</h2>
+        <h2 data-i18n="secRelax">Relaxace &amp; Melodie</h2>
         <div class="control-row">
-          <label for="instrumentSelect" data-i18n="lblInstrument">Zvukový rejstřík</label>
-          <select id="instrumentSelect">
-            <option value="harp" data-i18n="instHarp">Harfa</option>
-            <option value="bowl" data-i18n="instBowl">Tibetská mísa</option>
-            <option value="epiano" data-i18n="instPiano">Elektrické piano</option>
+          <label for="melodySelect" data-i18n="lblMelody">Relaxační melodie</label>
+          <select id="melodySelect">
+            <option value="evening" data-i18n="melEvening">Večerní klid</option>
+            <option value="calm" data-i18n="melCalm">Klidné rozklady (Cmaj7 – Am7)</option>
+            <option value="meditation" data-i18n="melMed">Meditativní kvinty</option>
           </select>
         </div>
         <div class="control-row">
-          <label for="scaleSelect" data-i18n="lblScale">Hudební stupnice</label>
-          <select id="scaleSelect">
-            <option value="chromatic" data-i18n="scaleChrom">Chromatická (všechny tóny)</option>
-            <option value="majorPenta" data-i18n="scaleMajP">Durová pentatonika (C)</option>
-            <option value="minorPenta" data-i18n="scaleMinP">Mollová pentatonika (A)</option>
-            <option value="lydian" data-i18n="scaleLyd">Lydická (C)</option>
-          </select>
+          <label for="bpmSlider"><span data-i18n="lblBpm">Tempo přehrávání</span>: <span id="bpmVal">68 BPM</span></label>
+          <input type="range" id="bpmSlider" min="40" max="140" value="68" />
         </div>
-        <div class="control-row">
-          <label for="reverbSlider"><span data-i18n="lblReverb">Dozvuk (Reverb)</span>: <span id="reverbVal">45 %</span></label>
-          <input type="range" id="reverbSlider" min="0" max="100" value="45" />
-        </div>
-        <div class="control-row checkbox-row">
-          <label><input type="checkbox" id="arpToggle" /> <span data-i18n="lblArp">Arpeggiator (rozklad tónů)</span></label>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="secRelax">Relaxace &amp; 432 Hz</h2>
-        <div class="control-row">
-          <label for="melodySelect" data-i18n="lblMelody">Předdefinovaná melodie</label>
-          <div class="inline-group">
-            <select id="melodySelect">
-              <option value="calm" data-i18n="melCalm">Klidné rozklady (Cmaj7 – Am7)</option>
-              <option value="meditation" data-i18n="melMed">Meditativní kvinty</option>
-              <option value="cosmic" data-i18n="melCos">Kosmický torus</option>
-            </select>
-            <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">Přehrát</button>
-          </div>
+        <div class="btn-grid export-grid" style="margin-bottom: 0.65rem;">
+          <button id="btnPlayMelody" class="btn primary" data-i18n="btnPlay">▶ Přehrát melodii</button>
+          <button id="btnStopMelody" class="btn" data-i18n="btnStop">■ Zastavit</button>
         </div>
         <div class="control-row">
           <label for="tuningSelect" data-i18n="lblTuning">Ladění komorního A</label>
@@ -102,6 +89,34 @@
             <option value="20">20 min</option>
             <option value="30">30 min</option>
           </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="secInstrument">Nástroj &amp; Stupnice</h2>
+        <div class="control-row">
+          <label for="instrumentSelect" data-i18n="lblInstrument">Zvukový rejstřík</label>
+          <select id="instrumentSelect">
+            <option value="harp" data-i18n="instHarp">Harfa</option>
+            <option value="bowl" data-i18n="instBowl">Tibetská mísa</option>
+            <option value="epiano" data-i18n="instPiano">Elektrické piano</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="scaleSelect" data-i18n="lblScale">Hudební stupnice</label>
+          <select id="scaleSelect">
+            <option value="chromatic" data-i18n="scaleChrom">Chromatická (všechny tóny)</option>
+            <option value="majorPenta" data-i18n="scaleMajP">Durová pentatonika (C)</option>
+            <option value="minorPenta" data-i18n="scaleMinP">Mollová pentatonika (A)</option>
+            <option value="lydian" data-i18n="scaleLyd">Lydická (C)</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="reverbSlider"><span data-i18n="lblReverb">Dozvuk (Reverb)</span>: <span id="reverbVal">45 %</span></label>
+          <input type="range" id="reverbSlider" min="0" max="100" value="45" />
+        </div>
+        <div class="control-row checkbox-row">
+          <label><input type="checkbox" id="arpToggle" /> <span data-i18n="lblArp">Arpeggiator (rozklad tónů)</span></label>
         </div>
       </div>
 
